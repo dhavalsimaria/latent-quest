@@ -1,0 +1,36 @@
+---
+import { registry } from '../../diagrams/registry';
+import DiagramHost from '../islands/DiagramHost';
+import FormulaCard from './FormulaCard.astro';
+import Section from './Section.astro';
+
+const { data, moduleKey } = Astro.locals.lesson!;
+---
+
+<Section key="formulae">
+  <slot />
+  {data.formulae.map((f) => (
+    <>
+      <FormulaCard formula={f} />
+      {f.widget && (
+        <div class="no-print">
+          <DiagramHost client:only="react" id={f.widget} moduleKey={moduleKey} />
+          <details class="prose">
+            <summary>Read as text</summary>
+            {(() => {
+              const w = registry[f.widget!];
+              return w?.kind === 'widget' ? (
+                <ul>
+                  <li>{w.description}</li>
+                  {w.text.map((t) => (
+                    <li>{t}</li>
+                  ))}
+                </ul>
+              ) : null;
+            })()}
+          </details>
+        </div>
+      )}
+    </>
+  ))}
+</Section>

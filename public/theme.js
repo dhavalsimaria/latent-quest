@@ -3,7 +3,7 @@
   var t = null;
   try {
     t = localStorage.getItem('lq:theme');
-  } catch (e) {
+  } catch {
     /* storage blocked: fall back to the system preference */
   }
   if (t !== 'light' && t !== 'dark') {

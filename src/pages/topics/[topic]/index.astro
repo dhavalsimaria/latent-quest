@@ -1,0 +1,43 @@
+---
+import TopicPath from '../../../components/islands/TopicPath';
+import TopicProgress from '../../../components/islands/TopicProgress';
+import { topics } from '../../../config/topics';
+import Layout from '../../../layouts/Layout.astro';
+import { getModules, moduleHref, moduleKey } from '../../../lib/catalogue';
+import { TOPIC_IDS, type TopicId } from '../../../lib/progress/types';
+
+export function getStaticPaths() {
+  return TOPIC_IDS.map((topic) => ({ params: { topic } }));
+}
+
+const topic = Astro.params.topic as TopicId;
+const t = topics[topic];
+const modules = (await getModules())
+  .filter((m) => m.data.topic === topic)
+  .map((m) => ({
+    key: moduleKey(topic, m.data.order),
+    href: moduleHref(m),
+    title: m.data.title,
+    summary: m.data.summary,
+    minutes: m.data.estMinutes,
+  }));
+---
+
+<Layout title={t.title} description={t.blurb}>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="label">
+        Drawing set {t.sheet} · {modules.length} sheets
+      </p>
+      <h1>{t.title}</h1>
+      <p class="lede">{t.blurb}</p>
+      <TopicProgress client:load title={t.short} modules={modules} />
+    </header>
+    <TopicPath client:load topic={topic} modules={modules} />
+    {topic === 'golden-dataset' && (
+      <p>
+        <a href="/topics/golden-dataset/formulas">Printable formula sheet</a>
+      </p>
+    )}
+  </div>
+</Layout>

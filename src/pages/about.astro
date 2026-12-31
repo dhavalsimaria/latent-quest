@@ -1,0 +1,56 @@
+---
+import { site } from '../config/site';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="About" description="What this is, what it stores, and how to delete it.">
+  <div class="wrap prose narrow">
+    <header class="lesson-head">
+      <p class="label">About</p>
+      <h1>What this is</h1>
+    </header>
+    <p>
+      {site.name} is a free set of lessons on applied-AI architecture for engineers who have to
+      defend a design: why a technique exists, how it works, what it trades off, how it fails and
+      how to say that in an interview.
+    </p>
+    <h2>What is stored, and where</h2>
+    <p>
+      Only your browser's local storage holds anything. There are no cookies, accounts, analytics or
+      requests to other sites.
+    </p>
+    <ul>
+      <li>
+        <code>lq:progress:v1</code>: a list of what you did (section read, diagram explored, quiz
+        answer, drill submitted), each with a time and date.
+      </li>
+      <li>
+        <code>lq:theme</code>: light or dark, once you choose.
+      </li>
+      <li>
+        <code>lq:boss:v1:…</code>: your drill notes and timer.
+      </li>
+      <li>
+        <code>lq:progress:corrupt</code>: only if stored progress could not be read, a copy of it.
+      </li>
+    </ul>
+    <h2>How to delete it</h2>
+    <p>
+      Use Reset on the <a href="/profile">profile page</a>, or clear this site's data in your
+      browser settings. Export first if you want a copy.
+    </p>
+    <h2>Accuracy</h2>
+    <p>
+      The lessons avoid invented benchmarks. Numbers in worked examples are illustrations chosen to
+      make the arithmetic clear. Facts that change quickly carry the month they were checked. Verify
+      anything you will rely on.
+    </p>
+    <h2>Credits</h2>
+    <ul>
+      <li>Type: Fraunces and IBM Plex, under the SIL Open Font License, served from this site.</li>
+      <li>
+        Built with Astro, React, React Flow, D3, Motion and Nanostores, under MIT and ISC licences.
+      </li>
+    </ul>
+  </div>
+</Layout>

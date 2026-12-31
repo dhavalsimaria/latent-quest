@@ -44,7 +44,8 @@ step('headers and CSP', () => {
     if (!headers.includes(d)) missing.push(`_headers CSP: ${d}`);
     if (!sent['Content-Security-Policy']?.includes(d)) missing.push(`vercel.json CSP: ${d}`);
   }
-  if (/unsafe-(inline|eval)/.test(headers + JSON.stringify(vercel))) missing.push('unsafe-* source');
+  if (/unsafe-(inline|eval)/.test(headers + JSON.stringify(vercel)))
+    missing.push('unsafe-* source');
   if (missing.length) {
     console.error(`Missing:\n  ${missing.join('\n  ')}`);
     return false;

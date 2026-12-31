@@ -1,7 +1,15 @@
 // Permissive licences only (BRIEF 10A.7). Anything else needs a written exception.
 import { existsSync, readFileSync } from 'node:fs';
 
-const ALLOWED = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'OFL-1.1', '0BSD']);
+const ALLOWED = new Set([
+  'MIT',
+  'Apache-2.0',
+  'BSD-2-Clause',
+  'BSD-3-Clause',
+  'ISC',
+  'OFL-1.1',
+  '0BSD',
+]);
 const exceptions = JSON.parse(readFileSync('security/licence-exceptions.json', 'utf8'));
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
 
@@ -25,7 +33,12 @@ for (const [path, info] of Object.entries(lock.packages)) {
   count += 1;
   if (permitted(licence)) continue;
   const ex = exceptions[name];
-  if (ex && [ex.licence].flat().includes(licence) && (!ex.devOnly || info.dev || info.optional || info.devOptional)) continue;
+  if (
+    ex &&
+    [ex.licence].flat().includes(licence) &&
+    (!ex.devOnly || info.dev || info.optional || info.devOptional)
+  )
+    continue;
   bad.push(`${name}: ${licence}${info.dev ? ' (dev)' : ' (production)'}`);
 }
 
@@ -33,4 +46,6 @@ if (bad.length) {
   console.error(`Licence check failed:\n  ${bad.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`Licence check passed: ${count} packages, ${Object.keys(exceptions).length} documented exceptions.`);
+console.log(
+  `Licence check passed: ${count} packages, ${Object.keys(exceptions).length} documented exceptions.`,
+);

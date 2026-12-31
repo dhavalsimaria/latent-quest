@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+import Mark from '../components/Mark.astro';
+import HeaderTools from '../components/islands/HeaderTools';
+import { site, theme } from '../config/site';
+import { getCatalogue } from '../lib/catalogue';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title, description = site.description } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const catalogue = JSON.stringify(await getCatalogue());
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/', label: 'Topics' },
+  { href: '/glossary', label: 'Glossary' },
+  { href: '/profile', label: 'Profile' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.name} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content={theme.light.paper} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={theme.dark.paper} media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <script is:inline src="/theme.js"></script>
+  </head>
+  <body data-catalogue={catalogue}>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="masthead">
+      <div class="wrap">
+        <a class="wordmark" href="/">
+          <Mark />
+          {site.name}
+        </a>
+        <nav aria-label="Main">
+          {nav.map((n) => (
+            <a href={n.href} aria-current={path === n.href ? 'page' : undefined}>
+              {n.label}
+            </a>
+          ))}
+        </nav>
+        <HeaderTools client:load />
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="colophon">
+      <div class="wrap">
+        <p>
+          Progress stays in this browser. Nothing is sent anywhere.{' '}
+          <a href="/about">What is stored, and how to delete it</a>
+        </p>
+      </div>
+    </footer>
+    <script>
+      import '../scripts/notice';
+    </script>
+  </body>
+</html>

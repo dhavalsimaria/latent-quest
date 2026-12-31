@@ -110,10 +110,7 @@
     "devOnly": false
   },
   "argparse": {
-    "licence": [
-      "Python-2.0",
-      "PSF-2.0"
-    ],
+    "licence": ["Python-2.0", "PSF-2.0"],
     "reason": "Python Software Foundation licences are permissive. Lint and scan tooling only.",
     "devOnly": true
   }

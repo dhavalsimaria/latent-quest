@@ -1,0 +1,16 @@
+---
+import Section from './Section.astro';
+const { data } = Astro.locals.lesson!;
+---
+
+<Section key="interview">
+  <p class="muted">Answer aloud before you open one. Aim for 60 to 90 seconds.</p>
+  {data.interviewQA.map((i) => (
+    <details class="interview-item">
+      <summary>
+        <span class="label">{i.level}</span> {i.q}
+      </summary>
+      <p>{i.a}</p>
+    </details>
+  ))}
+</Section>

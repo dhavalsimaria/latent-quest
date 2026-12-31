@@ -4,6 +4,9 @@ import { emptyState, type Catalogue, type ProgressState } from '../progress/type
 import { parseBounded } from './json';
 import { sanitiseEvents } from './sanitise';
 
+// Zod would otherwise compile validators at runtime, which the CSP forbids.
+z.config({ jitless: true });
+
 const MAX_EVENTS = 3000;
 
 const eventSchema = z.strictObject({
@@ -62,11 +65,7 @@ export type ImportResult =
   | { ok: true; state: ProgressState; dropped: number }
   | { ok: false; error: 'too-large' | 'not-json' | 'invalid' };
 
-export function importProgress(
-  text: string,
-  catalogue: Catalogue,
-  now = Date.now(),
-): ImportResult {
+export function importProgress(text: string, catalogue: Catalogue, now = Date.now()): ImportResult {
   const json = parseBounded(text);
   if (!json.ok) return json;
   const parsed = exportSchema.safeParse(json.value);

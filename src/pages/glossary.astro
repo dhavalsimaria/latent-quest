@@ -1,0 +1,103 @@
+---
+import { topics } from '../config/topics';
+import Layout from '../layouts/Layout.astro';
+import { getModules, moduleHref } from '../lib/catalogue';
+
+const map = new Map<
+  string,
+  {
+    term: string;
+    fullForm?: string | undefined;
+    definition: string;
+    in: { title: string; href: string }[];
+  }
+>();
+for (const m of await getModules()) {
+  for (const g of m.data.glossary) {
+    const k = g.term.toLowerCase();
+    const found = map.get(k) ?? { ...g, in: [] };
+    found.fullForm ??= g.fullForm;
+    found.in.push({ title: `${topics[m.data.topic].short}: ${m.data.title}`, href: moduleHref(m) });
+    map.set(k, found);
+  }
+}
+const terms = [...map.values()].sort((a, b) => a.term.localeCompare(b.term, 'en'));
+const letter = (t: string) => (/[a-z]/i.test(t[0]!) ? t[0]!.toUpperCase() : '#');
+const letters = [...new Set(terms.map((t) => letter(t.term)))].sort();
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+---
+
+<Layout
+  title="Glossary"
+  description="Every term used in the lessons, with full forms and short definitions."
+>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="label">{terms.length} terms</p>
+      <h1>Glossary</h1>
+      <label class="label" for="gq">
+        Search terms and definitions
+      </label>
+      <input id="gq" class="field" type="search" autocomplete="off" />
+      <p class="mono" id="gcount" role="status"></p>
+      <nav aria-label="Jump to letter" class="presets">
+        {letters.map((l) => (
+          <a class="tool" href={`#letter-${l === '#' ? 'num' : l}`}>
+            {l}
+          </a>
+        ))}
+      </nav>
+    </header>
+    {letters.map((l) => (
+      <section
+        class="letter"
+        id={`letter-${l === '#' ? 'num' : l}`}
+        aria-label={`Terms under ${l}`}
+      >
+        <h2>{l}</h2>
+        <dl>
+          {terms
+            .filter((t) => letter(t.term) === l)
+            .map((t) => (
+              <div class="entry" id={slug(t.term)}>
+                <dt>
+                  {t.term}
+                  {t.fullForm && <span class="muted"> · {t.fullForm}</span>}
+                </dt>
+                <dd>
+                  <p>{t.definition}</p>
+                  <p class="label">
+                    {t.in.map((m, i) => (
+                      <>
+                        {i > 0 && ' · '}
+                        <a href={m.href}>{m.title}</a>
+                      </>
+                    ))}
+                  </p>
+                </dd>
+              </div>
+            ))}
+        </dl>
+      </section>
+    ))}
+  </div>
+  <script>
+    const input = document.querySelector<HTMLInputElement>('#gq')!;
+    const count = document.querySelector('#gcount')!;
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      document.querySelectorAll<HTMLElement>('.letter').forEach((section) => {
+        let any = false;
+        section.querySelectorAll<HTMLElement>('.entry').forEach((e) => {
+          const hit = !q || e.textContent!.toLowerCase().includes(q);
+          e.hidden = !hit;
+          any ||= hit;
+          if (hit) shown++;
+        });
+        section.hidden = !any;
+      });
+      count.textContent = q ? `${shown} matching` : '';
+    });
+  </script>
+</Layout>

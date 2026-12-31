@@ -13,14 +13,24 @@ const mod = (key: string, topic: 'rag' | 'multi-agent' | 'golden-dataset', order
 });
 
 const many = (topic: 'rag' | 'multi-agent' | 'golden-dataset', prefix: string, n: number) =>
-  Array.from({ length: n }, (_, i) => mod(`${prefix}-${String(i + 1).padStart(2, '0')}`, topic, i + 1));
+  Array.from({ length: n }, (_, i) =>
+    mod(`${prefix}-${String(i + 1).padStart(2, '0')}`, topic, i + 1),
+  );
 
 export const catalogue: Catalogue = {
-  modules: [...many('rag', 'rag', 12), ...many('multi-agent', 'ma', 13), ...many('golden-dataset', 'gd', 12)],
+  modules: [
+    ...many('rag', 'rag', 12),
+    ...many('multi-agent', 'ma', 13),
+    ...many('golden-dataset', 'gd', 12),
+  ],
 };
 
 /** An event at noon UTC on the given day. */
-export const at = (id: string, day = '2026-06-01', extra: { ok?: boolean; score?: number } = {}) => ({
+export const at = (
+  id: string,
+  day = '2026-06-01',
+  extra: { ok?: boolean; score?: number } = {},
+) => ({
   id,
   t: Date.parse(`${day}T12:00:00Z`),
   d: day,

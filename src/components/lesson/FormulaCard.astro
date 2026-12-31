@@ -1,0 +1,46 @@
+---
+import type { ModuleData } from '../../content/schema';
+
+interface Props {
+  formula: ModuleData['formulae'][number];
+}
+const { formula: f } = Astro.props;
+---
+
+<div class="plate">
+  <p class="label">Formula</p>
+  <p class="formula" role="math" aria-label={f.spoken}>
+    {f.display}
+  </p>
+  <p>
+    <strong>Say it:</strong> “{f.spoken}”
+  </p>
+  <p>
+    <strong>In plain words:</strong> {f.plainWords}
+  </p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Variables">
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Spoken</th>
+          <th>Meaning</th>
+          <th>Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        {f.variables.map((v) => (
+          <tr>
+            <td class="mono">{v.symbol}</td>
+            <td>{v.spoken}</td>
+            <td>{v.meaning}</td>
+            <td class="mono">{v.example}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <strong>Worked:</strong> <span class="mono">{f.worked}</span>
+  </p>
+</div>

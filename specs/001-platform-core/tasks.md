@@ -15,21 +15,21 @@ Order: security baseline, then design system, then shell and content. Tests prec
 - [x] T008 .github/workflows/ci.yml (SHA-pinned) and .github/dependabot.yml
 
 ## Phase 3: Design system
-- [ ] T009 src/config/site.ts, tokens and type in src/styles/global.css, fonts
-- [ ] T010 Layout, header, footer, theme toggle, ruler, seal, plate components
-- [ ] T011 /styleguide
-- [ ] T012 scripts/slop-check with allowlist
+- [x] T009 src/config/site.ts, tokens and type in src/styles/global.css, fonts
+- [x] T010 Layout, header, footer, theme toggle, ruler, seal, plate components
+- [x] T011 /styleguide
+- [x] T012 scripts/slop-check with allowlist
 
 ## Phase 4: Content pipeline and reader (US1)
-- [ ] T013 Tests: section order rules; progress events and topic progress - red first
-- [ ] T014 src/content.config.ts, content rules, build hook, content:check
-- [ ] T015 Section components, glossary term component, Shiki class transformer
-- [ ] T016 Module reader page with section nav and interview toggle
-- [ ] T017 Diagram DSL, FlowDiagram, registry
-- [ ] T018 RAG module 1 with its two-phase diagram (end-to-end proof)
+- [x] T013 Tests: section order rules; progress events and topic progress - red first
+- [x] T014 src/content.config.ts, content rules, build hook, content:check
+- [x] T015 Section components, glossary term component, Shiki class transformer
+- [x] T016 Module reader page with section nav and interview toggle
+- [x] T017 Diagram DSL, FlowDiagram, registry
+- [x] T018 RAG module 1 with its two-phase diagram (end-to-end proof)
 
 ## Phase 5: Progress, discovery (US2, US3)
-- [ ] T019 src/lib/progress store, section tracking, rulers
-- [ ] T020 Dashboard, topic path, about, 404, robots.txt, sitemap
-- [ ] T021 Glossary with search, command palette, shortcut sheet
-- [ ] T022 scripts/serve.mjs, CSP hash sync, smoke E2E (no violations, no cross-origin)
+- [x] T019 src/lib/progress store, section tracking, rulers
+- [x] T020 Dashboard, topic path, about, 404, robots.txt, sitemap
+- [x] T021 Glossary with search, command palette, shortcut sheet
+- [x] T022 scripts/serve.mjs, CSP hash sync, smoke E2E (no violations, no cross-origin)

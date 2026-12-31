@@ -7,10 +7,16 @@ const errors = async (code: string, filePath: string) =>
 
 describe('HTML injection sinks are lint errors (BRIEF 10A.4)', () => {
   it.each([
-    ['dangerouslySetInnerHTML', 'export const A = (p: { h: string }) => <div dangerouslySetInnerHTML={{ __html: p.h }} />;'],
+    [
+      'dangerouslySetInnerHTML',
+      'export const A = (p: { h: string }) => <div dangerouslySetInnerHTML={{ __html: p.h }} />;',
+    ],
     ['innerHTML', 'export const f = (el: HTMLElement, s: string) => { el.innerHTML = s; };'],
     ['outerHTML', 'export const f = (el: HTMLElement, s: string) => { el.outerHTML = s; };'],
-    ['insertAdjacentHTML', "export const f = (el: HTMLElement, s: string) => el.insertAdjacentHTML('beforeend', s);"],
+    [
+      'insertAdjacentHTML',
+      "export const f = (el: HTMLElement, s: string) => el.insertAdjacentHTML('beforeend', s);",
+    ],
     ['eval', 'export const f = (s: string): unknown => eval(s);'],
     ['new Function', 'export const f = (s: string) => new Function(s);'],
     ['document.write', 'export const f = (s: string) => document.write(s);'],
@@ -19,7 +25,10 @@ describe('HTML injection sinks are lint errors (BRIEF 10A.4)', () => {
   });
 
   it('set:html in Astro files', async () => {
-    const found = await errors('---\nconst h = "<b>x</b>";\n---\n<div set:html={h} />\n', 'src/components/Probe.astro');
+    const found = await errors(
+      '---\nconst h = "<b>x</b>";\n---\n<div set:html={h} />\n',
+      'src/components/Probe.astro',
+    );
     expect(found.length).toBeGreaterThan(0);
   });
 });

@@ -17,7 +17,15 @@ const sinks = [
 ].map((selector) => ({ selector, message: SINK }));
 
 export default defineConfig(
-  globalIgnores(['dist/', '.astro/', 'node_modules/', 'test-results/', 'playwright-report/', '.specify/', '.claude/']),
+  globalIgnores([
+    'dist/',
+    '.astro/',
+    'node_modules/',
+    'test-results/',
+    'playwright-report/',
+    '.specify/',
+    '.claude/',
+  ]),
   tseslint.configs.recommended,
   astro.configs['flat/recommended'],
   security.configs.recommended,
@@ -30,6 +38,7 @@ export default defineConfig(
       'no-restricted-syntax': ['error', ...sinks],
       // Flags every obj[key]; keys here are typed unions or validated ids, so it is pure noise.
       'security/detect-object-injection': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
   {
@@ -38,6 +47,8 @@ export default defineConfig(
     rules: {
       'security/detect-non-literal-fs-filename': 'off',
       'security/detect-non-literal-regexp': 'off',
+      // Run by developers on the repository's own files; no untrusted input reaches these.
+      'security/detect-unsafe-regex': 'off',
     },
   },
 );

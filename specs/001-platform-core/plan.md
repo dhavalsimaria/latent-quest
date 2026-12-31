@@ -28,6 +28,12 @@ pipeline, reader, diagram engine, glossary and progress.
 | 8 Test-first | `tests/unit` written before `src/lib` | Pass |
 | 9-10 Simplicity/perf | Deps below; vanilla scripts for prose behaviour | Pass |
 
+## Phase artefacts
+
+[research.md](./research.md), [data-model.md](./data-model.md),
+[contracts/interfaces.md](./contracts/interfaces.md), [quickstart.md](./quickstart.md).
+Constitution Check re-evaluated after design: no new violations.
+
 ## Dependencies (all pinned exactly)
 
 | Package | Why it is needed |

@@ -24,3 +24,8 @@ dependencies.
 - `src/lib/progress/{derive,apply,streak,quests,badges}.ts`; drill storage in `drill.ts`.
 - Rewards are the difference between `derive(before)` and `derive(after)`.
 - Pages: `/profile`, `/topics/[topic]/drill`.
+
+## Phase artefacts
+
+[research.md](./research.md), [data-model.md](./data-model.md), [quickstart.md](./quickstart.md).
+Interfaces: the export format in 001 `contracts/interfaces.md`, unchanged.

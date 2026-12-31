@@ -52,3 +52,6 @@ confirmation. A round trip restores the same progress; a tampered file cannot in
 - Q: Which events can an import forge? → A: None that are impossible: quest events must meet that
   day's quest, boss events must meet the unlock rule (BRIEF 10A.5).
 - Q: What does "Polymath (all three topics)" require? → A: All three topics complete.
+- Q (`/speckit-clarify`): What happens to activity recorded while the device clock was wrong? → A:
+  Events stamped in the future are dropped when progress is read (BRIEF 10A.5: stored data is
+  recomputed, never trusted). Past-dated events count on their recorded local day.

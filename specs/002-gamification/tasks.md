@@ -16,3 +16,8 @@
 - [x] T009 Boss drill page, config rubrics, timer and notes storage with tests (US3)
 - [x] T010 Profile page: chart, seals, stats, export, import, reset (US4)
 - [x] T011 E2E: learner journey, export/import round trip, tampered import, corrupt storage
+
+## Story coverage (`/speckit-tasks` validation, after implementation)
+
+US1: T005, T006. US2: T007, T008. US3: T009. US4: T010, T011. Every functional requirement has a
+task; the original lines keep their shorter format (paths omitted in places).

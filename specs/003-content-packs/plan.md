@@ -20,3 +20,14 @@ Plain SVG with d3-scale/d3-shape in React widgets; flow specs as data. No new de
 ## Structure
 `src/lib/formulae/{stats,retrieval,agents}.ts`, `src/diagrams/widgets/*.tsx`,
 `src/diagrams/specs/{rag,multi-agent,golden}.ts`, `src/content/modules/<topic>/NN-slug.mdx`.
+
+## Answer length (FR-006, SC-004)
+
+`scripts/content-rules.ts` counts the words of each `interviewQA[].a` and reports any outside 150
+to 220. `content:check` and the build already fail on content-rule problems. Test first in
+`tests/unit/content-rules.test.ts`. No new dependency, no rendering change.
+
+## Phase artefacts
+
+[research.md](./research.md), [data-model.md](./data-model.md), [quickstart.md](./quickstart.md).
+No external interface is added, so there is no `contracts/`.

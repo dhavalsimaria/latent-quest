@@ -50,19 +50,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "What is a PII vault?"
-    a: "A separate, tightly controlled store mapping tokens to real identifiers."
+    a: "A separate, tightly controlled store mapping tokens to real identifiers. The evaluation data then holds stable tokens in place of names and account numbers, so relationships between records survive while identities are hidden. Only the vault can reverse a token, access is narrow and every lookup is logged. This is pseudonymisation, and the data generally remains personal data under privacy law because it can be linked back. The vault is a high-value target, so it has its own keys, its own access review and no route from model prompts or evaluation logs."
   - level: basic
     q: "What is k-anonymity?"
-    a: "Every record is indistinguishable from at least k − 1 others on its quasi-identifiers."
+    a: "Every record is indistinguishable from at least k − 1 others on its quasi-identifiers. Quasi-identifiers are fields such as age, postcode and job that are harmless alone and identifying together. To reach a given k, I generalise values, for instance an age band instead of an exact age, or suppress rare rows. There is a direct trade with usefulness, since coarse data may no longer test what the system must handle. I choose the quasi-identifiers by asking what an outsider could plausibly join against, and I remember that free text can contain identifying details no column analysis will catch."
   - level: intermediate
     q: "Limits of k-anonymity?"
-    a: "If a group all share a sensitive value it still leaks, and outside data can narrow groups."
+    a: "If a group all share a sensitive value it still leaks, and outside data can narrow groups. If all five people in a matching group were flagged for fraud, knowing someone is in the group reveals the flag. Stronger ideas require variety of sensitive values inside each group, or add calibrated noise to aggregate results, known as differential privacy. Releases can also be combined: two safe extracts may identify someone together. So anonymisation is one layer, with access control, purpose limits and contracts behind it. For sharing outside the organisation, I would want a privacy specialist to assess re-identification risk rather than rely on one number."
   - level: intermediate
     q: "How does erasure work with immutable versions?"
-    a: "Keep content deletable behind references or keys, delete or crypto-shred, record a new version, and keep only what law requires."
+    a: "Keep content deletable behind references or keys, delete or crypto-shred, record a new version, and keep only what law requires. An immutable version records which items it contains; it need not copy their content forever. If each subject's content is encrypted with its own key, destroying the key makes every copy unreadable, though that only works if no plain copies exist in logs, caches or exports. So I keep an index from subject to every derived copy and verify after deletion. Affected results are noted as no longer reproducible in full. Legal deadlines and exemptions differ, so counsel sets the rule we implement."
   - level: architect
     q: "Design data governance for a multi-tenant evaluation platform."
-    a: "Regional storage, tenant isolation, tokenisation vault, role-based access with logs, subject index, retention schedule, erasure pipeline with verification and a data protection impact assessment."
+    a: "Regional storage, tenant isolation, tokenisation vault, role-based access with logs, subject index, retention schedule, erasure pipeline with verification and a data protection impact assessment. The central difficulty is that evaluation needs realistic data while each customer expects theirs to stay theirs. So by default a tenant's cases are used only for that tenant, stored in their region, and pooled only under explicit permission and after anonymisation. Access is by role and reviewed. Every case carries tenant, subject and retention tags so erasure and expiry can be automated. I test isolation the same way as in production, and agree with each customer what evidence of deletion they will receive."
 quiz:
   - id: q1
     prompt: "For p = 0.90 and E = 0.05 each tenant needs"

@@ -16,19 +16,19 @@ hasFormulae: false
 interviewQA:
   - level: basic
     q: "What is durable execution?"
-    a: "The engine records progress so a run continues after failures without repeating completed steps."
+    a: "The engine records progress so a run continues after failures without repeating completed steps. Think of a workflow that collects documents, waits two days for an approval and then posts an entry. A process will not stay up that long, so the engine stores each completed step and its result. After a crash it replays the history and continues where it was, without calling the model or the bank again for finished steps. The catch is that workflow code must be deterministic, and an activity can still run twice if it failed just before recording, so external actions need idempotency keys."
   - level: basic
     q: "Why put a queue in front of agents?"
-    a: "To absorb bursts, decouple request from processing and retry safely."
+    a: "To absorb bursts, decouple request from processing and retry safely. Agent runs take seconds to hours, which is too long to hold a web request open. The request is accepted, queued and answered later. The queue absorbs a spike, lets workers scale with the backlog and lets per-tenant limits stop one customer starving the others. It also adds duties: messages can be delivered twice, order may not be preserved, and a message that always fails must go to a dead-letter queue that someone watches. I also show the user the status, so they do not submit again."
   - level: intermediate
     q: "How do you deploy a new prompt safely with runs in flight?"
-    a: "Pin the version per run, new runs get the new one, drain old ones, roll out by canary."
+    a: "Pin the version per run, new runs get the new one, drain old ones, roll out by canary. The hazard is a run that starts under one set of instructions and finishes under another, or replays a history that the new code no longer matches. So the version of prompt, model, tools and workflow code is recorded at the start and used until the end. New runs go to the new version, first as a small share with comparison of success, cost and safety. Very long runs may need the old version deployed for days, and I plan capacity and security fixes for that."
   - level: intermediate
     q: "What does at-least-once delivery require?"
-    a: "Idempotent handlers, since a message may arrive twice."
+    a: "Idempotent handlers, since a message may arrive twice. Queues and durable engines generally promise that work will not be lost, not that it happens once. A worker can finish an action and die before acknowledging, and the work is given to another. So every handler must be safe to repeat: it records a key for the operation and checks it in the same transaction as the change, or passes the key to the external system. Where the other system has no such support, I query its state before retrying, and escalate if the outcome stays unknown."
   - level: architect
     q: "Design the runtime for thousands of long agent runs."
-    a: "Queue ingestion, durable workflows, stateless autoscaled workers, per-tenant quotas, secrets per tool, versioned workflows, dead-letter handling, tracing and a kill switch."
+    a: "Queue ingestion, durable workflows, stateless autoscaled workers, per-tenant quotas, secrets per tool, versioned workflows, dead-letter handling, tracing and a kill switch. The bottleneck is usually the model provider's rate limit rather than compute, since workers mostly wait. So I schedule by available tokens, prioritise interactive work over batch and back off cleanly when limited. Run state lives in the workflow engine, not in worker memory, so deployments and crashes are routine. Each tool gets its own credentials and limits. Operators can see queue depth, stuck runs and spend, can cancel or replay a single run, and can freeze all write actions."
 quiz:
   - id: q1
     prompt: "After a worker crash a durable workflow"

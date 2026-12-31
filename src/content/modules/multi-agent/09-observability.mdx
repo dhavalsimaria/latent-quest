@@ -16,19 +16,19 @@ hasFormulae: false
 interviewQA:
   - level: basic
     q: "What is a span?"
-    a: "A named, timed step with attributes and a parent, part of a trace."
+    a: "A named, timed step with attributes and a parent, part of a trace. One agent run produces spans for each model call, tool call and handover, nested under the step that caused them. That tree shows at a glance that a search ran six times or that two branches waited for a third. Useful attributes are model and prompt version, token counts, tool name, outcome and tenant. I am careful with content: prompts and results can contain personal data, so they are redacted or stored separately with tighter access, and retention is set deliberately."
   - level: basic
     q: "Why trace across agents?"
-    a: "To see order, parallelism, repetition, latency and cost for one request end to end."
+    a: "To see order, parallelism, repetition, latency and cost for one request end to end. Without it, each service logs its own fragment, and an engineer cannot tell which calls belonged to the same request. The same identifier has to travel through queues and into other services, or the trace breaks exactly where things get interesting. It also supports evaluation, since a failed trace can become a test case, and cost control, since tokens can be summed per task. I sample to control volume but always keep errors, very expensive runs and anything that triggered a safety rule."
   - level: intermediate
     q: "How do you detect loops?"
-    a: "Count identical agent and action pairs, watch for no new information and enforce step and cost limits."
+    a: "Count identical agent and action pairs, watch for no new information and enforce step and cost limits. A loop rarely looks like an exact repeat. Two agents may rephrase the same question back and forth, so I also compare normalised arguments and check whether the state changed since the last visit. The hard limits are what protect you: maximum steps, maximum handoffs and a token budget per task, enforced by the runtime rather than by asking the model. When a limit is hit, the run ends in a clear state, hands over to a person with what it has, and raises a flag for review."
   - level: intermediate
     q: "How do you attribute cost?"
-    a: "Record tokens and prices on each span with task and tenant tags, then aggregate."
+    a: "Record tokens and prices on each span with task and tenant tags, then aggregate. The averages hide the story, so I look at the spread and open the most expensive runs. Often a small share of tasks takes most of the money because of retries, loops or huge tool results. I also separate cached from uncached input tokens, since they are priced differently. Attribution by team or tenant lets owners see their own spend and supports budgets. The figure that matters to the business is cost per successfully completed task, which includes failed runs and human time on escalations."
   - level: architect
     q: "What alerts would you run for a multi-agent service?"
-    a: "Task failure and handoff rates, p95 duration, cost per task, loop flags, tool error rate, approval queue age and safety violations, each with an owner."
+    a: "Task failure and handoff rates, p95 duration, cost per task, loop flags, tool error rate, approval queue age and safety violations, each with an owner. I group them by what someone would do at three in the morning. A safety violation or unexpected write pages immediately and may trigger the kill switch. A rising tool error rate usually means a dependency is down. A growing approval queue is a staffing problem before it is a software one. Cost and loop flags are often reviewed daily. I track a scheduled set of test tasks too, since a quality drop can happen with every technical metric green. Alerts that are never acted on get removed."
 quiz:
   - id: q1
     prompt: "A waterfall view mainly shows"

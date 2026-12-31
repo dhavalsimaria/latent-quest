@@ -54,7 +54,7 @@ SBOM uses the built-in `npm sbom` (no dependency). No KaTeX, icon library or UI 
 
 1. **Event log, derived everything.** `derive(events)` yields XP, levels, streaks, badges and
    completion; nothing derived is stored.
-2. **CSP**: Astro's built-in CSP (experimental in 5.x) emits hashed meta policies.
+2. **CSP**: Astro's built-in CSP emits hashed meta policies.
    `scripts/csp.mjs` collects the same hashes from `dist/` and verifies the header files match;
    `--write` refreshes them.
 3. **No SSR style attributes.** Interactive islands render `client:only`; bars are SVG
@@ -82,3 +82,13 @@ docs/security/, docs/design-review.md, docs/screenshots/
 | Item | Why | Simpler alternative rejected because |
 |---|---|---|
 | MPL-2.0 build/test tools (lightningcss via Tailwind, axe-core) | Mandated by BRIEF 3 | No permissive equivalent of the mandated stack; never shipped to users |
+
+## Deviations from the brief
+
+- BRIEF section 3 fixes Astro 5. The critical and high advisories found by `npm audit` are fixed
+  only in later majors, and section 10A outranks section 3, so the build uses Astro 7.5.7 with
+  @astrojs/react 7, @astrojs/mdx 8, Zod 4 and Vitest 5.
+- `sharp` is replaced by a local stub (`stubs/sharp`): no images are processed.
+- `package.json` overrides pin patched `css-select`, `css-what`, `domutils` and a single
+  `playwright-core`.
+- Licence exceptions for MPL-2.0 and similar build tools: `security/licence-exceptions.json`.

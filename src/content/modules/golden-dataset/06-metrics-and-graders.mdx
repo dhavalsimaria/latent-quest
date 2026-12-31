@@ -27,19 +27,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "When is exact match appropriate?"
-    a: "When there is one correct form, such as identifiers and totals after normalisation."
+    a: "When there is one correct form, such as identifiers and totals after normalisation. Normalisation is where the care goes: the same amount can appear as 1,250.00 or 1250, and a date in several orders. I write the normalisation rules down and test them, because an over-generous rule can hide real errors such as a swapped day and month. For free text, exact match fails almost every correct answer, so it is the wrong tool there. Its strengths are that it is cheap, repeatable and impossible to argue with, so I use it for every field that allows it."
   - level: basic
     q: "What is recall on a critical field?"
-    a: "Of records where the field should be extracted, the share where it was extracted correctly."
+    a: "Of records where the field should be extracted, the share where it was extracted correctly. If the account number appears in 100 documents and the system gets it right in 92, recall is 92 percent, whatever happens on less important fields. I report it separately because an average across twenty fields can stay high while the one field that moves money is wrong. A wrong value and a missing value are also different failures: missing can be sent to a person, while wrong may pass unnoticed. So I track precision on the same field and set its floor from the cost of each."
   - level: intermediate
     q: "How do you calibrate a model judge?"
-    a: "Label a sample with people, compare, inspect disagreements, refine the rubric, and re-check whenever prompt or model changes."
+    a: "Label a sample with people, compare, inspect disagreements, refine the rubric, and re-check whenever prompt or model changes. I pick a sample that includes clear passes, clear fails and borderline cases, and have people grade it without seeing the judge. Then I count how often the judge passes what people failed, which is the costly direction, separately from the reverse. A rubric made of specific yes or no checks agrees better than a single quality score. I keep part of the labelled sample untouched while tuning the rubric, so the final agreement figure is honest. The judge version is recorded with every result."
   - level: intermediate
     q: "Precision or recall for AML alerts?"
-    a: "Recall of true cases matters most, with precision watched so investigators are not flooded."
+    a: "Recall of true cases matters most, with precision watched so investigators are not flooded. A missed laundering case is usually far more serious than an extra alert, so the floor is set on recall, especially for the typologies the law cares most about. But if precision collapses, investigators drown, close alerts in haste and miss real ones anyway. So I set a precision floor or a maximum alert volume tied to the team's capacity. Labels here are imperfect, since we rarely learn which closed alerts were truly innocent, and I state that limit when reporting recall."
   - level: architect
     q: "Design metrics for a numeric cash-insight assistant."
-    a: "Exact numeric grounding against source rows with rounding rules, unit and currency checks, unsupported-claim rate with zero tolerance, then a judged clarity score reported separately."
+    a: "Exact numeric grounding against source rows with rounding rules, unit and currency checks, unsupported-claim rate with zero tolerance, then a judged clarity score reported separately. Each figure the assistant states is extracted and traced to a source cell or to a calculation the grader can redo, such as a sum over the period. Wrong period, wrong currency and a correct number attached to the wrong label all count as failures. Claims of cause, such as cash fell because of late payers, need support too, not only the numbers. A single invented figure blocks release. Clarity and usefulness are judged separately, so good writing cannot compensate for bad arithmetic."
 quiz:
   - id: q1
     prompt: "The best grader for an IBAN is"

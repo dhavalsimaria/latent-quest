@@ -80,7 +80,7 @@ nodes: [
 ["crew", "CrewAI", "service", 3, 1, "Roles and tasks declared; orchestration mostly decided for you."],
 ["diy", "Your own loop", "actor", 0, 1, "A while loop and typed tools. Often enough to start."],
 ],
-edges: ["control:diy>lang|more structure", "lang>ms", "diy>claude", "claude>oai", "oai>crew|more built in"],
+edges: ["control:diy>lang|add control", "lang>ms", "diy>claude", "claude>oai", "oai>crew|built in"],
 steps: [
 ["Start small", "A loop you own is a real option.", "diy"],
 ["Control", "Graphs make every path explicit.", "lang ms"],

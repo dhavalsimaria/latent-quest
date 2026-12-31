@@ -36,19 +36,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "What is drift?"
-    a: "A change in inputs, labels, meaning or model behaviour relative to a baseline."
+    a: "A change in inputs, labels, meaning or model behaviour relative to a baseline. Separating the kinds matters because the fixes differ. Input drift means users now ask about different things, so the set needs new cases. Label or policy drift means the right answer itself changed, so old expected values are now wrong. Model drift means the provider changed behaviour, which a scheduled run of fixed cases will show. I compare against a dated baseline window, account for seasons such as month end, and read examples before acting on any statistic."
   - level: basic
     q: "What does PSI measure?"
-    a: "How different a current distribution is from a baseline across bins."
+    a: "How different a current distribution is from a baseline across bins. For each bin, subtract the baseline share from the current share and multiply by the natural logarithm of their ratio, then add the terms. A bin that grows or shrinks sharply contributes most, so the per-bin figures show where the change is. Empty bins need a small floor value, and the result depends on how the bins were chosen, so I fix the bins with the baseline. It says that a distribution moved, not whether quality fell. That needs labelled cases from the new mix."
   - level: intermediate
     q: "What do PSI values mean?"
-    a: "A common rule of thumb: under 0.10 stable, 0.10 to 0.25 moderate, above 0.25 major. It is a convention, not a law."
+    a: "A common rule of thumb: under 0.10 stable, 0.10 to 0.25 moderate, above 0.25 major. It is a convention, not a law. They came from credit risk practice and are widely repeated, so I use them as a starting point and then tune them. With small samples PSI jumps around by chance, and with very large ones a harmless shift can look notable. I check what value normal weeks produce before choosing an alert level. When it trips, the response is to look at which bins moved, check whether an upstream change or a campaign explains it, and sample new cases there if it is real."
   - level: intermediate
     q: "What is saturation?"
-    a: "When the set no longer separates versions, so harder or newer cases are needed."
+    a: "When the set no longer separates versions, so harder or newer cases are needed. The sign is that every candidate scores about the same, near the top, while users still report problems. The set has stopped asking difficult questions. I mine recent failures and escalations, add harder variants of cases that now always pass, and retire some easy ones to a small smoke set, keeping them for regressions. Since the new version is harder, scores will fall, so I report old and new side by side once and explain that the system did not get worse."
   - level: architect
     q: "Design the maintenance process for a compliance set."
-    a: "Owner and cadence, triggers from rule changes and drift signals, review queue, versioned updates, retirement criteria and re-baselining with both old and new versions."
+    a: "Owner and cadence, triggers from rule changes and drift signals, review queue, versioned updates, retirement criteria and re-baselining with both old and new versions. Rule changes are the most urgent trigger, so someone in compliance is responsible for flagging them and the affected cases are found by tag. Scheduled reviews catch slower decay: a share of cases is re-checked each quarter and the stale rate recorded. Expired cases are retired, not edited in place, so past results can still be explained. After an update I run the current system on both versions to separate the effect of the data from any change in the system."
 quiz:
   - id: q1
     prompt: "The worked payment shift gives a PSI of about"

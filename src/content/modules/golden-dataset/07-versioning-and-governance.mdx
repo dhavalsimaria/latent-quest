@@ -27,19 +27,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "Why split development and held-out?"
-    a: "To debug freely on one part while keeping an honest estimate from the other."
+    a: "To debug freely on one part while keeping an honest estimate from the other. Every time I look at a failure and adjust the prompt, I am fitting the system to that case. After weeks of this the score on those cases mostly shows how well we studied them. The development part is for that daily work. The held-out part is run rarely, at release points, and its cases are not inspected one by one. If the two scores drift apart, I have overfitted. Held-out cases wear out too, so I rotate in fresh ones and move old ones to development."
   - level: basic
     q: "What is lineage?"
-    a: "The history of sources, transformations and labels that produced a version."
+    a: "The history of sources, transformations and labels that produced a version. When a score changes between versions of the set, lineage lets me say why: these cases were added, these labels corrected under a new guideline, these removed after an erasure request. Without it, a jump of four points could be progress or a quieter change to the exam. I store versions as immutable snapshots with a change log, using a data versioning tool or content hashes in the repository, and every evaluation result names the exact snapshot it ran against."
   - level: intermediate
     q: "How do you detect contamination?"
-    a: "Search prompts and training data for case text or near copies, and watch for held-out scores far above fresh samples."
+    a: "Search prompts and training data for case text or near copies, and watch for held-out scores far above fresh samples. It happens innocently: someone copies a failing case into the prompt as an example, or a log export containing test inputs goes into fine-tuning. Exact search catches copies, and similarity search catches paraphrases. A marker string planted in a few cases can reveal that they have travelled where they should not. When I find contamination I remove those cases from the held-out part, replace them and re-baseline, and then fix the pipeline so evaluation data is excluded by identifier before any training job runs."
   - level: intermediate
     q: "What goes in a run record?"
-    a: "Dataset version, model, prompt, retrieval index, grader, code commit, date and results per slice."
+    a: "Dataset version, model, prompt, retrieval index, grader, code commit, date and results per slice. The test is whether someone else could repeat the run next quarter and explain a difference. Beyond the basics I record sampling settings such as temperature and seed where supported, the number of repeats, the judge model and rubric, and any cases skipped or errored. Skipped cases matter, because dropping timeouts silently raises the pass rate. Raw outputs are stored with the scores, under the same privacy rules as the data, so a disputed grade can be checked without running the system again."
   - level: architect
     q: "Who should own a golden dataset?"
-    a: "A named product and risk owner approves changes, engineering runs it, domain experts label, privacy reviews, and changes are logged."
+    a: "A named product and risk owner approves changes, engineering runs it, domain experts label, privacy reviews, and changes are logged. Ownership stops quiet edits. Without it, a hard case that blocks a release is easily marked as wrong and deleted by the person under deadline. A change to expected answers or thresholds needs review by someone other than the author, with the reason recorded. The owner also decides when cases expire, accepts known gaps and is the person an auditor speaks to. Engineering keeps the pipeline healthy and experts keep the answers right. I set a review date so the set does not decay unnoticed."
 quiz:
   - id: q1
     prompt: "After a version is released you should"

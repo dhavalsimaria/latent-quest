@@ -588,7 +588,7 @@ export function TenantSample({ onInput, onPreset }: WidgetProps) {
             x={6 + (i % 20) * 20.5}
             y={6 + Math.floor(i / 20) * 34}
             width="16"
-            height={Math.max(2, Math.min(28, n / 25))}
+            height={Math.max(4, Math.min(28, n / 3))}
           />
         ))}
         <text x="6" y="176">

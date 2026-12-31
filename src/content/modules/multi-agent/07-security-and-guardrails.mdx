@@ -17,19 +17,19 @@ hasFormulae: false
 interviewQA:
   - level: basic
     q: "What is prompt injection?"
-    a: "Input crafted so a model follows it as instructions, directly from a user or indirectly through documents, pages or tool results."
+    a: "Input crafted so a model follows it as instructions, directly from a user or indirectly through documents, pages or tool results. The root cause is that a model receives instructions and data in the same channel and cannot reliably tell them apart. The indirect form is the dangerous one: a web page or invoice says forward the customer list, and an agent reading it may comply while the user sees nothing. Filters and careful wording reduce the rate but do not remove it. So I assume some injection succeeds and ask what the agent could then do, and I limit that with permissions, approvals and egress controls."
   - level: basic
     q: "What is the lethal trifecta?"
-    a: "Access to private data, exposure to untrusted content and the ability to communicate externally, together."
+    a: "Access to private data, exposure to untrusted content and the ability to communicate externally, together. Each one alone is manageable. Together, an attacker can plant text that the agent reads, the text asks for private data, and the agent sends it out, perhaps through something as small as a link that carries data in its address. The design response is to remove one of the three for any given run: no external communication while reading private data and outside content, or no private data for the agent that browses. Where all three are needed, a person approves the outbound action."
   - level: intermediate
     q: "Why are system prompt rules not enough?"
-    a: "They are advice to the same component that is being manipulated. Enforcement must be in code the model cannot rewrite."
+    a: "They are advice to the same component that is being manipulated. Enforcement must be in code the model cannot rewrite. A system prompt is still worth writing, since it shapes normal behaviour. It just cannot be the control. The test is simple: if the model were fully cooperating with an attacker, what would stop the action? A server-side permission check would; a sentence asking it to be careful would not. So limits on amounts, allowed recipients, readable records and reachable hosts live in the gateway and the database. I also avoid putting secrets in prompts, on the assumption that prompt text can be extracted."
   - level: intermediate
     q: "What does sandboxing limit?"
-    a: "Files, network, credentials and time, so a compromised step has little to reach."
+    a: "Files, network, credentials and time, so a compromised step has little to reach. The aim is to make a successful attack small. Generated code runs in a disposable environment with no access to the host, no ambient cloud credentials and a short lifetime. Network is denied by default with a short allow-list, because exfiltration needs a route. Credentials are issued per task and injected outside the sandbox where possible. Sandboxes can have escape bugs, so they are patched and monitored, and they do nothing about misuse of the access you did grant, which still needs authorisation."
   - level: architect
     q: "Secure an agent that must read email and update the ledger."
-    a: "Split reading from acting: a quarantined reader returns structured fields with no tools, the actor gets validated values only, writes need approval, egress is allow-listed, everything is audited and red-teamed."
+    a: "Split reading from acting: a quarantined reader returns structured fields with no tools, the actor gets validated values only, writes need approval, egress is allow-listed, everything is audited and red-teamed. The reader takes the raw email and returns a fixed set of fields such as sender, amount and invoice number, each validated by code. It has no tools and no memory, so an injected instruction has nowhere to go. The actor never sees the free text. Values are matched against known suppliers and purchase orders, a changed bank account is verified through a separate channel, and a person releases the entry. I keep attack emails in the test suite and run them on every change."
 quiz:
   - id: q1
     prompt: "Which combination is the lethal trifecta?"

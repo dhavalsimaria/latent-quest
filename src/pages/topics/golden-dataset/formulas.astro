@@ -19,7 +19,7 @@ const modules = (await getModules()).filter(
       <p>Every formula of the topic on one page. Use your browser’s print command for paper.</p>
     </header>
     {modules.map((m) => (
-      <section class="sheet" aria-labelledby={`f-${m.data.order}`}>
+      <section class="formula-sheet" aria-labelledby={`f-${m.data.order}`}>
         <h2 id={`f-${m.data.order}`}>
           <a href={`/topics/golden-dataset/${moduleSlug(m)}`}>{m.data.title}</a>
         </h2>

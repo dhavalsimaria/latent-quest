@@ -16,5 +16,5 @@
 
 ## Phase 4: Proof
 - [x] T009 content:check 12/13/12/37; E2E tightened to 1 of 12
-- [ ] T010 Axe on every page type in both themes; screenshot review rounds in docs/design-review.md
-- [ ] T011 README.md, CLAUDE.md, REPORT.md
+- [x] T010 Axe on every page type in both themes; screenshot review rounds in docs/design-review.md
+- [x] T011 README.md, CLAUDE.md, REPORT.md

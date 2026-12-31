@@ -453,15 +453,21 @@
     color: var(--paper);
     padding: 0.7rem 0.85rem;
     font: 400 var(--step--1) / 1.5 var(--font-sans);
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 140ms var(--ease);
+    /* Out of layout until asked for, so it can never widen the page. */
+    display: none;
     z-index: 20;
   }
   .term:hover > .tip,
   .term:focus-visible > .tip {
-    visibility: visible;
-    opacity: 1;
+    display: block;
+  }
+  /* Narrow screens: a sheet along the bottom edge instead of a box beside the word. */
+  @media (max-width: 60rem) {
+    .term > .tip {
+      position: fixed;
+      inset: auto 1rem 1rem;
+      width: auto;
+    }
   }
 
   /* ---------- module reader ---------- */
@@ -486,9 +492,12 @@
     font-size: var(--step--1);
     display: flex;
     gap: 0.25rem;
+    /* position keeps the hidden labels inside the scroller, not widening the page. */
+    position: relative;
     overflow-x: auto;
   }
   .reader-nav a {
+    position: relative;
     display: flex;
     gap: 0.5rem;
     align-items: baseline;
@@ -1367,17 +1376,81 @@
 }
 
 @layer components {
-  .sheet {
+  .formula-sheet {
     margin-top: 2.5rem;
     display: grid;
     gap: 1rem;
   }
-  .sheet > * {
+  .formula-sheet > * {
     min-width: 0;
   }
   @media print {
-    .sheet .plate {
+    .formula-sheet .plate {
       break-inside: avoid;
     }
+  }
+}
+
+@layer components {
+  .flow-frame .react-flow__edge-text {
+    font: 400 11px var(--font-mono);
+    fill: var(--ink-2);
+  }
+  .flow-frame .react-flow__edge-textbg {
+    fill: var(--paper);
+  }
+}
+
+@layer components {
+  .dots {
+    margin-block: 0.4rem 1.1rem;
+  }
+  .plate p > a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (max-width: 30rem) {
+    .masthead > div {
+      gap: 0.5rem 0.6rem;
+    }
+    .masthead nav {
+      gap: 0.8rem;
+    }
+    .masthead .tool {
+      padding-inline: 0.4rem;
+    }
+  }
+}
+
+@layer components {
+  @media (max-width: 30rem) {
+    .flow-frame,
+    .flow-frame[data-tall='true'] {
+      height: 26rem;
+    }
+    .status {
+      gap: 0.6rem;
+    }
+  }
+}
+
+@layer components {
+  svg.chart {
+    max-width: 40rem;
+  }
+  svg.chart text {
+    font-size: 11px;
+  }
+  @media (max-width: 30rem) {
+    svg.chart text {
+      font-size: 18px;
+    }
+  }
+}
+
+@layer components {
+  .dots + .btn,
+  .ruler {
+    margin-top: 0.5rem;
   }
 }

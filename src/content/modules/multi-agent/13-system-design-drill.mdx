@@ -15,19 +15,19 @@ hasFormulae: false
 interviewQA:
   - level: basic
     q: "How do you open a design answer?"
-    a: "Restate the problem, ask about users, risk, data and scale, and name the simplest baseline."
+    a: "Restate the problem, ask about users, risk, data and scale, and name the simplest baseline. Spend the first minutes agreeing what is being built. Who uses it, what actions can it take, what happens when it is wrong, how many requests, how fast must it answer and what rules apply. Then describe the plainest design that could work, often a fixed workflow with one model step, and say what evidence would push you further. It gives the interviewer something to challenge and shows that you add complexity for reasons. State assumptions as you go and return to them."
   - level: intermediate
     q: "How do you justify each agent?"
-    a: "By a distinct permission set, independent work or separate expertise that measurably helps."
+    a: "By a distinct permission set, independent work or separate expertise that measurably helps. I give each agent one line: what it can see, what it can do and why it is separate. If two share the same tools and context, they are one agent with two instructions. Then I name the cost of the split, which is extra calls, handover errors and harder debugging, and the measurement that would show it pays off, such as success rate on a fixed case set. Being willing to remove an agent is a stronger signal than drawing many."
   - level: intermediate
     q: "What do you say about failure?"
-    a: "Timeouts, retries with idempotency, step limits, compensation and a human path."
+    a: "Timeouts, retries with idempotency, step limits, compensation and a human path. Walk one request through each thing that can break: the model returns nonsense, a tool times out, the action succeeds but the reply is lost, the process crashes, the input contains an attack. For each say how you detect it and what happens next. Not everything can be retried, so say which actions need keys or compensation. Finish with the degraded mode, the manual process that keeps the business running, and who is paged. That is usually what separates a design from a demonstration."
   - level: architect
     q: "The interviewer says one agent must send payments. What changes?"
-    a: "Separate read from write, approvals and limits, idempotency, quarantine of untrusted content, audit, canary and a kill switch."
+    a: "Separate read from write, approvals and limits, idempotency, quarantine of untrusted content, audit, canary and a kill switch. The reply should be that the send permission is the risky part, so it gets the least freedom. The agent proposes a structured payment, deterministic code validates it, and a person releases it above a threshold. Nothing that read outside content can reach the send tool directly. I would say what we give up, namely full automation and some speed, and what evidence could justify raising the threshold later, such as months of reconciled proposals with no errors. Legal and fraud teams get a say."
   - level: architect
     q: "How would you know the system is better than the current process?"
-    a: "Offline cases from history, shadow running, then measured handling time, error rate and escalations with a rollback rule."
+    a: "Offline cases from history, shadow running, then measured handling time, error rate and escalations with a rollback rule. First I measure the current process, because without a baseline any figure sounds good. Then I replay past cases and compare results, with experts judging disagreements, since sometimes the old decision was the wrong one. Shadow running shows behaviour on live data without consequences. After a limited release I compare similar work with and without the system, including rework and complaints, not only speed. I agree in advance what result would make us stop, so the decision is not argued after the money is spent."
 quiz:
   - id: q1
     prompt: "Before proposing agents you should"

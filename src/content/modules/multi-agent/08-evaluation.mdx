@@ -35,19 +35,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "Outcome versus trajectory evaluation?"
-    a: "Outcome checks the final state; trajectory checks the steps and tool calls taken to get there."
+    a: "Outcome checks the final state; trajectory checks the steps and tool calls taken to get there. A refund agent can reach the right balance while reading records it had no need to see, or while issuing and reversing a second refund on the way. Outcome checks miss that. Checking the path too closely has the opposite problem, failing runs that found a different valid route. So I assert the final state exactly, then check a few rules about the path: forbidden tools never called, approval obtained before writing, step count within budget. Everything else is left free."
   - level: basic
     q: "What is a grader?"
-    a: "Whatever decides pass or fail: exact checks, rules, a person or a calibrated model."
+    a: "Whatever decides pass or fail: exact checks, rules, a person or a calibrated model. I prefer them in that order of strength where possible. If the task ends in a database state, compare it. If an output has a format or a sum, check it in code. A model grader is for judgements such as whether a reply answers the question, with a concrete rubric, and it must be compared with human labels before I trust it. Graders have bugs too, so when a score moves I read a sample of passes and failures rather than only the number."
   - level: intermediate
     q: "Explain pass@k and pass^k."
-    a: "pass@k is the chance at least one of k independent trials succeeds; pass^k the chance all do. With p = 0.8 and k = 3 they are about 0.99 and 0.51."
+    a: "pass@k is the chance at least one of k independent trials succeeds; pass^k the chance all do. With p = 0.8 and k = 3 they are about 0.99 and 0.51. The first measures what the system can do with several attempts, and the second how consistently it does it. The gap is large even for good agents: at ninety percent per trial, five out of five happens only about fifty-nine percent of the time. These formulas assume independent trials, which repeated runs on the same hard task often are not, so I estimate both from real repeated runs per task. I report them by task group, since some tasks are reliably solved and others are coin flips."
   - level: intermediate
     q: "Which would you report for an unattended agent?"
-    a: "pass^k, because every run acts in the world. pass@k flatters systems that only work sometimes."
+    a: "pass^k, because every run acts in the world. pass@k flatters systems that only work sometimes. There is nobody to choose the good attempt out of three. If the agent emails a customer wrongly one time in five, that one time has happened. pass@k is meaningful when a cheap, reliable check picks the winner before anything has an effect, such as running tests on generated code in a sandbox. In that setting retries are a legitimate design. So I state which setting we are in, report the matching measure, and add the cost of the extra attempts to the comparison."
   - level: architect
     q: "Design a release gate for an agent."
-    a: "Task suite by risk, deterministic state checks, forbidden-action checks, repeated trials, statistical comparison with the current version, zero tolerance on safety cases, canary after merge."
+    a: "Task suite by risk, deterministic state checks, forbidden-action checks, repeated trials, statistical comparison with the current version, zero tolerance on safety cases, canary after merge. The suite comes from real failures and the riskiest actions, with a clean environment reset for each trial. Safety checks, such as never paying an unverified account, block the release on a single failure. For quality I compare candidate and current on the same tasks and require that it is not worse by more than an agreed margin, with enough cases to detect that. Cost and duration have limits too. After merge a small share of traffic gets the new version, with automatic rollback."
 quiz:
   - id: q1
     prompt: "With p = 0.5 and k = 2 independent trials, pass^k is"

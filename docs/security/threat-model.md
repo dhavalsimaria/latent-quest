@@ -31,7 +31,7 @@ server code, account, cookie or third-party request. Learner state lives in `loc
 | T1 | Spoofing | Look-alike or framed copy of the site | HSTS, `frame-ancestors 'none'`, `X-Frame-Options: DENY` | `scripts/security-check.mjs` |
 | T2 | Tampering | Network attacker alters assets | HTTPS only, HSTS, `upgrade-insecure-requests` | header check |
 | T3 | Tampering | Forged progress file claims impossible results | No stored totals; XP, badges and completion recomputed from an event log filtered against the catalogue | `tests/unit/safe.test.ts` |
-| T4 | Tampering | Corrupt or hostile `localStorage` value | Same parse, schema and sanitise path as import; reset to empty, keep the blob for download | `tests/unit/safe.test.ts`, E2E |
+| T4 | Tampering | Corrupt or hostile `localStorage` value | Progress: same parse, schema and sanitise path as import, reset to empty, blob kept for download. Drill notes (`lq:boss:v1:*`): validated and rendered as text | `tests/unit/safe.test.ts`, E2E |
 | T5 | Elevation | Script injection through imported strings or URL values | No HTML sinks (lint + grep), text-only rendering, strict CSP without `unsafe-inline` | lint tests, E2E |
 | T6 | Elevation | Prototype pollution through JSON | Reviver drops `__proto__`, `constructor`, `prototype`; strict schema | `tests/unit/safe.test.ts` |
 | T7 | Denial of service | Huge or deeply nested import freezes the tab | 256 KB limit before parsing; bounded arrays and strings; parse errors caught | `tests/unit/safe.test.ts` |

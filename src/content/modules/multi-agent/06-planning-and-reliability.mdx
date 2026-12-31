@@ -27,19 +27,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "What is ReAct?"
-    a: "A loop of reasoning, action and observation that lets the next step use what was just learned."
+    a: "A loop of reasoning, action and observation that lets the next step use what was just learned. The model writes a brief thought about what to do, calls a tool, reads the result and repeats. It adapts well when you cannot plan everything, such as tracing why a settlement failed. Its weaknesses are wandering, repeating itself and spending tokens on narration. An alternative is to plan all steps first and then execute, which is easier to review and approve but slower to react to surprises. Either way I cap steps, detect repeated actions and treat the written reasoning as a clue, not proof."
   - level: basic
     q: "What is idempotency?"
-    a: "Repeating a request has the same effect as doing it once."
+    a: "Repeating a request has the same effect as doing it once. It matters because retries are unavoidable: a request can succeed while the reply is lost, and the caller cannot tell. For a payment that means charging twice. The usual fix is for the caller to send a unique key with the request; the server stores the key with the outcome and returns the same outcome for any repeat. The key must come from the business operation, not be regenerated on each attempt, and it must be checked atomically with the action."
   - level: intermediate
     q: "Why do long agent chains fail?"
-    a: "Per-step errors compound. With independent failures the success rate is the product of each step's rate."
+    a: "Per-step errors compound. With independent failures the success rate is the product of each step's rate. Ninety-five percent per step sounds fine, but over ten steps it gives about sixty percent, and over twenty about thirty-six. Real errors are not fully independent, so treat the product as a warning rather than a forecast. The remedies are fewer steps, deterministic code for the parts that need no judgement, checks after important steps that allow a targeted retry, and a route to a person. A check only helps if it can tell right from wrong more reliably than the step it guards."
   - level: intermediate
     q: "What is a saga?"
-    a: "A workflow of local steps, each with a compensating action, used where one transaction cannot span systems."
+    a: "A workflow of local steps, each with a compensating action, used where one transaction cannot span systems. Booking a transfer might reserve funds, record the instruction and notify a partner, each in a different system. If the last step fails, you cannot roll back a committed database from outside, so you run compensations: release the reservation and record the cancellation. Compensation is a new action, not time travel, so a sent message can only be followed by a correction. Each compensation must be idempotent and retried until it succeeds, with an alert and a person for the cases that do not."
   - level: architect
     q: "Make a payment agent reliable."
-    a: "Deterministic workflow for money movement, model only for classification and drafting, idempotency keys, limits, approvals above thresholds, sagas, circuit breakers and reconciliation."
+    a: "Deterministic workflow for money movement, model only for classification and drafting, idempotency keys, limits, approvals above thresholds, sagas, circuit breakers and reconciliation. The test I apply is that no single model mistake can move money wrongly. The model proposes a structured instruction, and code checks payee, amount, currency, duplicates and limits against records. A person approves above a threshold or for new payees. Each external call has a timeout and a key, and an unknown outcome is resolved by querying the bank before retrying. A circuit breaker stops calls to a failing dependency. A daily reconciliation compares what we think happened with what the bank says."
 quiz:
   - id: q1
     prompt: "With 0.9 success per step and 2 independent steps, end-to-end success is"

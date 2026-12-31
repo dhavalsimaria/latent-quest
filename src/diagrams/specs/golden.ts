@@ -45,8 +45,8 @@ nodes: [
 ["adv", "Adversarial", "guard", 0, 3, "Attacks and traps written on purpose."],
 ["redact", "Redact PII", "guard", 1, 1, "Before anyone labels or stores."],
 ["dedup", "De-duplicate", "service", 2, 1, "Near-copies inflate scores."],
-["review", "Expert review", "actor", 3, 1, "Accept, fix or reject."],
-["set", "Dataset version", "store", 4, 1, "Frozen and recorded."],
+["review", "Expert review", "actor", 2, 2, "Accept, fix or reject."],
+["set", "Dataset version", "store", 1, 2, "Frozen and recorded."],
 ],
 edges: ["data:logs>redact", "data:sme>redact", "data:synth>redact", "data:adv>redact", "redact>dedup", "dedup>review", "review>set"],
 steps: [
@@ -74,11 +74,11 @@ steps: [
 }),
 flow("gd-grader-ladder", "The grader ladder", "Graders ordered from cheap and strict to costly and flexible. Use the lowest rung that can judge the field correctly.", {
 nodes: [
-["exact", "Exact match", "guard", 0, 3, "IBANs, totals, ids after normalisation."],
-["rules", "Rules and tolerance", "guard", 1, 2, "Dates, rounding, sets, schema validity."],
-["sim", "Similarity", "service", 2, 2, "Names and short free text; needs a tuned threshold."],
-["judge", "LLM judge", "model", 3, 1, "Explanations and tone, after calibration against people."],
-["human", "Expert", "actor", 4, 0, "High stakes and disputed cases."],
+["exact", "Exact match", "guard", 0, 4, "IBANs, totals, ids after normalisation."],
+["rules", "Rules and tolerance", "guard", 0, 3, "Dates, rounding, sets, schema validity."],
+["sim", "Similarity", "service", 0, 2, "Names and short free text; needs a tuned threshold."],
+["judge", "LLM judge", "model", 0, 1, "Explanations and tone, after calibration against people."],
+["human", "Expert", "actor", 0, 0, "High stakes and disputed cases."],
 ],
 edges: ["exact>rules|when formats vary", "rules>sim|when wording varies", "sim>judge|when meaning matters", "judge>human|when unsure"],
 steps: [

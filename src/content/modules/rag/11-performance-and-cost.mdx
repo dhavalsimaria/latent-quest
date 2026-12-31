@@ -29,19 +29,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "What is semantic caching?"
-    a: "Reusing an earlier answer for a question whose meaning is close enough, found by embedding similarity."
+    a: "Reusing an earlier answer for a question whose meaning is close enough, found by embedding similarity. A normal cache needs identical text, while this one treats how do I reset my pin and forgot my pin as the same. The danger is that questions which look alike can need different answers: limits for personal accounts and business accounts differ by one word. So the key also includes tenant, permissions, product and document version, and entries expire when the sources change. I would not use it for answers that depend on live account data, and I log cache hits so wrong ones can be traced."
   - level: basic
     q: "What drives RAG cost?"
-    a: "Model input and output tokens first, then re-ranking and search infrastructure, then embedding at ingestion."
+    a: "Model input and output tokens first, then re-ranking and search infrastructure, then embedding at ingestion. So the usual levers are sending less and using a cheaper model where it is good enough. Fewer, better passages cut input tokens and often improve quality. Long system prompts may benefit from provider prompt caching. Ingestion cost is mostly occasional, though re-embedding a large corpus after a model change can be a noticeable bill. I break cost down per request and per tenant before optimising, because the biggest line is often not the one people expect, and hidden retries or agent loops show up there."
   - level: intermediate
     q: "How do you set a cache similarity threshold?"
-    a: "Label pairs of questions as same-answer or not, choose a threshold with very few false matches, and add exact matching on identifiers."
+    a: "Label pairs of questions as same-answer or not, choose a threshold with very few false matches, and add exact matching on identifiers. The two errors are not equal. A missed cache hit costs one model call. A false hit gives a user a confident answer to a different question. So I set the threshold strictly, accept a lower hit rate, and require identifiers, amounts, dates and negations to match exactly. I start by logging what the cache would have returned without serving it, review a sample, and only then turn it on. Thresholds are specific to the embedding model, so changing the model means measuring again."
   - level: intermediate
     q: "What does quantization cost you?"
-    a: "Some recall. I compare against full precision and often re-score the top candidates with the original vectors."
+    a: "Some recall. I compare against full precision and often re-score the top candidates with the original vectors. The benefit is memory, and therefore cost and sometimes speed: storing each number in eight bits instead of thirty-two cuts vector memory to about a quarter, and binary codes go much further with more loss. The loss depends on the embedding model and the data, so I measure recall against exact search on my own corpus. Re-scoring a few hundred candidates with full vectors, which can live on cheaper storage, usually recovers most of it. For a small index I would not bother."
   - level: architect
     q: "Cut cost by half without hurting quality. Plan."
-    a: "Measure the cost split, cache with safe keys, route by difficulty, trim context with re-ranking, batch ingestion, and accept each change only after the golden set and a canary pass."
+    a: "Measure the cost split, cache with safe keys, route by difficulty, trim context with re-ranking, batch ingestion, and accept each change only after the golden set and a canary pass. I change one thing at a time so the effect is clear. Routing needs a way to tell easy from hard, such as question type or retrieval confidence, with a fallback to the larger model when the small one is unsure. I watch quality by slice, since savings often come at the expense of the rare, difficult questions. If half is not reachable without harm, I say so and show the curve of cost against quality, so the business can choose the point rather than discover it later."
 quiz:
   - id: q1
     prompt: "A semantic cache key must include"

@@ -29,19 +29,19 @@ formulae:
 interviewQA:
   - level: basic
     q: "Why do multi-agent systems cost more?"
-    a: "Each agent call carries its own instructions and context, and coordination adds calls."
+    a: "Each agent call carries its own instructions and context, and coordination adds calls. Suppose a single agent uses one call with a long prompt. A supervisor with three workers may use eight calls, each repeating instructions, and the supervisor rereads every worker's output. History grows with each round, so tokens rise faster than the number of agents. The gain has to be worth it: better success on hard tasks, or faster results through parallel work. I compare cost per successful task for both designs on the same evaluation set before deciding, not cost per call."
   - level: basic
     q: "What is a kill switch?"
-    a: "A way to stop agents acting immediately, without a deployment."
+    a: "A way to stop agents acting immediately, without a deployment. It should work when things are going wrong, so it cannot depend on the model cooperating or on a release pipeline. I implement it as a flag checked by the gateway before any write tool runs, with levels: stop one agent, one tenant, or all writes. Reading and drafting can often continue while actions are frozen. Work in progress pauses in a resumable state. A named group may use it without seeking permission first, and we rehearse it, because an untested switch is only a hope."
   - level: intermediate
     q: "Does parallelism reduce cost?"
-    a: "No. It reduces elapsed time. Tokens are the same or higher."
+    a: "No. It reduces elapsed time. Tokens are the same or higher. Three independent research tasks run at once finish in roughly the time of the slowest one, but you have still paid for all three, plus the call that merges them. It can even cost more, because branches cannot share what they learn and may duplicate work, and provider rate limits can turn a burst into retries. I use it where waiting time matters to a person, cap the fan-out, and check whether prompt caching across branches reduces the repeated input."
   - level: intermediate
     q: "How do you estimate cost per task?"
-    a: "Calls times input and output tokens times prices, from traces, using the distribution rather than the average."
+    a: "Calls times input and output tokens times prices, from traces, using the distribution rather than the average. A distribution matters because agent runs vary enormously. I report the median, the high percentile and the worst observed case, and I set a hard budget per task above the high percentile. Before launch I estimate from a test suite, then correct with production traces. I include retries, failed runs, embedding and search charges and the time people spend on approvals. Prices change, so the calculation keeps token counts and rates separate and can be re-run when either moves."
   - level: architect
     q: "Bring an over-budget agent service under control."
-    a: "Trace cost by step, remove low-value calls, trim context, cache prefixes, route simple steps, set per-task and per-tenant budgets with a kill switch, and re-run evaluations."
+    a: "Trace cost by step, remove low-value calls, trim context, cache prefixes, route simple steps, set per-task and per-tenant budgets with a kill switch, and re-run evaluations. I start with the trace, not with a model swap. Typical waste is an agent rereading a whole document at every step, a critic that rarely changes anything, and tool results returned in full. Fixing those is free quality-wise. Then I consider a smaller model for classification and extraction, and fewer agents. Each change goes through the evaluation set, because a cheaper system that fails more often just moves the cost to people. I agree the target cost per successful task with the owner first."
 quiz:
   - id: q1
     prompt: "Doubling agents and rounds roughly"

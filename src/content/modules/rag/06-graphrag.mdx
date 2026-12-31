@@ -16,19 +16,19 @@ hasFormulae: false
 interviewQA:
   - level: basic
     q: "What is GraphRAG?"
-    a: "Retrieval augmented by a graph of entities and relationships, so the system can follow links or summarise clusters instead of only matching similar text."
+    a: "Retrieval augmented by a graph of entities and relationships, so the system can follow links or summarise clusters instead of only matching similar text. Nodes are things such as companies, people, accounts and devices, and edges are relationships such as owns, directs or shares a login with. Some variants also group the graph into clusters and summarise each one, which helps with broad questions about a whole collection. It does not replace ordinary retrieval: the text passages still carry the detail and the citations. I add a graph only when the questions are about connections, because building and maintaining it is a real and continuing cost."
   - level: basic
     q: "What kind of question needs it?"
-    a: "Multi-hop questions such as who ultimately controls these accounts, or collection-wide ones such as what themes recur across complaints."
+    a: "Multi-hop questions such as who ultimately controls these accounts, or collection-wide ones such as what themes recur across complaints. A vector search can find a passage that mentions one company and another that mentions its director, but nothing joins them unless one passage happens to state the link. A graph can walk from account to holder to director to holding firm, and show each hop. The test I apply is to collect twenty real questions and count how many need two or more joins. If it is one or two, a couple of targeted database queries are a far cheaper answer than a graph."
   - level: intermediate
     q: "How is the graph built?"
-    a: "From structured records where possible, and by extracting entities and relations from text with a model, followed by entity resolution and provenance on every edge."
+    a: "From structured records where possible, and by extracting entities and relations from text with a model, followed by entity resolution and provenance on every edge. Structured sources come first because a company register or a payments table already states the relationship exactly. Model extraction from free text is useful but makes mistakes, so each extracted edge keeps the source sentence, the model version and a confidence. I check a sample by hand before trusting it, and I design for deletion and correction from the start: when a source document is withdrawn or a person asks for erasure, the edges derived from it must be found and removed."
   - level: intermediate
     q: "What is the hardest part in practice?"
-    a: "Entity resolution. Names, aliases and typos create duplicates or false merges, and both corrupt every traversal through them."
+    a: "Entity resolution. Names, aliases and typos create duplicates or false merges, and both corrupt every traversal through them. A false merge is the dangerous direction. Merging two people with the same name can attach a sanctioned history to an innocent customer, and every query afterwards repeats the error. So I match on strong identifiers where they exist, such as registration numbers, treat name similarity as a suggestion, and keep uncertain matches as a possible-same-as edge for a person to review. Merges are recorded so they can be undone. I track duplicate and false-merge rates on a labelled sample, because no retrieval metric will reveal them."
   - level: architect
     q: "Design GraphRAG for AML investigations."
-    a: "Core graph from KYC (Know Your Customer), transaction and device records with strong identifiers; separate low-trust edges from text; bounded traversals under the investigator's permissions; each claim cites edges and records; periodic re-verification and audit of who saw what."
+    a: "Core graph from KYC (Know Your Customer), transaction and device records with strong identifiers; separate low-trust edges from text; bounded traversals under the investigator's permissions; each claim cites edges and records; periodic re-verification and audit of who saw what. The investigator asks a question, the system finds the starting entities, expands a bounded number of hops, and returns the paths with their evidence. It proposes and the investigator decides: no automatic filing or account blocking. I exclude or clearly mark edges that came only from news or free text. I also think about who can see the graph, since joining records can reveal more than any one of them. Success is measured by whether investigators verify the paths and by how often they reject them."
 quiz:
   - id: q1
     prompt: "Which question best suits a graph?"

@@ -1,3 +1,4 @@
+import { site } from '../../config/site';
 import { scaleLinear } from 'd3-scale';
 import { useRef, useState } from 'react';
 import { BADGES } from '../../lib/progress/badges';
@@ -15,7 +16,7 @@ import { useProgress } from './useProgress';
 const ERRORS = {
   'too-large': `That file is over ${MAX_IMPORT_BYTES / 1024} KB, so it was not read.`,
   'not-json': 'That file is not JSON.',
-  invalid: 'That file is not a Latent Quest export.',
+  invalid: `That file is not a ${site.name} export.`,
 } as const;
 
 export default function Profile() {

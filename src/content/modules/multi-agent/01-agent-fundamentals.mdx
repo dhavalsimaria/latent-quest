@@ -16,19 +16,19 @@ hasFormulae: false
 interviewQA:
   - level: basic
     q: "What is an agent?"
-    a: "A model in a loop with tools: it chooses an action, sees the result and continues until it finishes or is stopped."
+    a: "A model in a loop with tools: it chooses an action, sees the result and continues until it finishes or is stopped. The model is the decision maker and ordinary code is the runner. Given a goal such as explain this alert, it might look up the account, read recent transfers, notice a new counterparty and search again, each step chosen from what the last one returned. That freedom is useful when the path cannot be written in advance, and a liability when it can. So an agent needs a step limit, a budget, a small set of tools and a log of what it did."
   - level: basic
     q: "What is a tool call?"
-    a: "The model returns a structured request for a function; the application validates it, runs it and returns the result."
+    a: "The model returns a structured request for a function; the application validates it, runs it and returns the result. The model never executes anything itself. I describe each function with a name, a purpose and a typed set of arguments, and the model asks for one by filling them in. My code treats that request as untrusted input: it checks the types, checks that this user may perform this action on this object, and applies limits before running it. Errors are returned in a form the model can act on, such as account not found, so it can correct itself instead of guessing."
   - level: intermediate
     q: "When would you not use multiple agents?"
-    a: "When the task is sequential and shares context, when latency or cost matter and one agent passes evaluation, or when a workflow with fixed steps would be more reliable."
+    a: "When the task is sequential and shares context, when latency or cost matter and one agent passes evaluation, or when a workflow with fixed steps would be more reliable. Splitting a task also splits its context, so one agent may not know what another discovered, and each handover is a place to lose a detail. You also pay for instructions and history again in every call. My habit is to build the single-agent version first, measure it on real cases and look at where it fails. If the failures are missing knowledge or unclear instructions, more agents will not help. A better tool or a clearer prompt usually will."
   - level: intermediate
     q: "What justifies splitting agents?"
-    a: "Distinct permissions, independent subtasks that can run in parallel, context too large for one window, or separate ownership."
+    a: "Distinct permissions, independent subtasks that can run in parallel, context too large for one window, or separate ownership. Permissions are the strongest reason. If one part reads untrusted web pages and another can change records, keeping them apart means a planted instruction cannot reach the dangerous tool. Parallel research over many sources is another good case, since each worker gets a clean context. I would not count tidiness or a tidy diagram as a reason. For each proposed agent I ask what breaks if it is merged back, and if the honest answer is nothing, I merge it."
   - level: architect
     q: "Scope an AML investigation assistant."
-    a: "Start with a single read-only agent over case data, a fixed evidence checklist, mandatory citations, step limits and a human decision. Split only if evaluation shows specialisation or isolation helps, for instance isolating the agent that reads web text."
+    a: "Start with a single read-only agent over case data, a fixed evidence checklist, mandatory citations, step limits and a human decision. Split only if evaluation shows specialisation or isolation helps, for instance isolating the agent that reads web text. The assistant gathers transactions, customer profile and prior cases, then drafts a summary in which every claim points to a record. The investigator can open each source. It cannot close alerts, file reports or change limits. I define success with them up front, such as time per case and how often a key fact is missed, and test on past cases with known outcomes. Text from news or customer messages is marked as untrusted. Only after that works would I discuss adding more agents."
 quiz:
   - id: q1
     prompt: "What distinguishes an agent from a fixed workflow?"

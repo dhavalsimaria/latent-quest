@@ -1,0 +1,142 @@
+---
+topic: multi-agent
+order: 1
+title: "Agent fundamentals and why multi-agent"
+summary: "What makes something an agent, what tools are, and when more than one agent is not worth it."
+estMinutes: 20
+keyTopics: ["Agent loop and tools", "Single agent vs multi-agent", "When not to use many agents"]
+glossary:
+  - {term: "agent", definition: "A model run in a loop that chooses actions with tools until a goal is met or a limit is hit."}
+  - {term: "tool", definition: "A typed function the model may ask the system to run."}
+  - {term: "supervisor", definition: "An agent that splits work, delegates it and merges the results."}
+  - {term: "AML", fullForm: "Anti-Money Laundering", definition: "Controls that detect and report movement of criminal money."}
+  - {term: "context window", definition: "The limit on how much text a model can consider in one call."}
+diagrams: [ma-agent-loop, ma-single-vs-supervisor]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What is an agent?"
+    a: "A model in a loop with tools: it chooses an action, sees the result and continues until it finishes or is stopped."
+  - level: basic
+    q: "What is a tool call?"
+    a: "The model returns a structured request for a function; the application validates it, runs it and returns the result."
+  - level: intermediate
+    q: "When would you not use multiple agents?"
+    a: "When the task is sequential and shares context, when latency or cost matter and one agent passes evaluation, or when a workflow with fixed steps would be more reliable."
+  - level: intermediate
+    q: "What justifies splitting agents?"
+    a: "Distinct permissions, independent subtasks that can run in parallel, context too large for one window, or separate ownership."
+  - level: architect
+    q: "Scope an AML investigation assistant."
+    a: "Start with a single read-only agent over case data, a fixed evidence checklist, mandatory citations, step limits and a human decision. Split only if evaluation shows specialisation or isolation helps, for instance isolating the agent that reads web text."
+quiz:
+  - id: q1
+    prompt: "What distinguishes an agent from a fixed workflow?"
+    options: ["It uses more memory", "It always uses several models", "The model chooses the next action at run time", "It cannot call tools"]
+    correctIndex: 2
+    explanation: "The control flow is decided during the run."
+  - id: q2
+    prompt: "Where must a step limit be enforced?"
+    options: ["In the system prompt only", "In the tool description", "In the user's browser", "In the code running the loop"]
+    correctIndex: 3
+    explanation: "A prompt is a request; code is a guarantee."
+  - id: q3
+    prompt: "A good reason to add a second agent is"
+    options: ["it needs different permissions from the first", "the diagram looks thin", "one call seems slow to write", "the model is popular"]
+    correctIndex: 0
+    explanation: "Separation of permissions limits damage."
+  - id: q4
+    prompt: "A main cost of multi-agent designs is"
+    options: ["fewer tool calls", "information lost and tokens spent in handovers", "simpler testing", "lower latency always"]
+    correctIndex: 1
+    explanation: "Each handover is another chance to drop context."
+  - id: q5
+    prompt: "A tool call is executed by"
+    options: ["the model directly", "the vector database", "the application after validation", "the user by hand always"]
+    correctIndex: 2
+    explanation: "The model only asks."
+---
+
+<Problem brief="Some tasks cannot be written as a fixed script: the next step depends on what the last one found.">
+
+An Anti-Money Laundering (<T t="AML">AML</T>) alert might need two lookups or twelve. A fixed pipeline does them all every time or misses the one that matters. An <T t="agent">agent</T> decides as it goes, and that freedom is exactly what makes it harder to test and bound.
+
+<UseCase title="Alert triage in a bank">
+
+An investigator gets an alert on unusual transfers. An assistant pulls the account history, follows a counterparty only if something looks odd, and drafts a summary with citations. A person decides.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A capable new hire with a toolbox, a checklist, a spending limit and a manager.">
+
+One such hire is often enough. Add colleagues when the work truly splits: different permissions, parallel searches, or a second pair of eyes. Every colleague adds handovers, and handovers lose information.
+Before reaching for many, ask whether one prompt, one agent or an ordinary program would do.
+
+</MentalModel>
+
+<DiagramBlock id="ma-agent-loop">
+
+Watch the loop: decide, act, observe, stop.
+
+```python
+while steps < MAX_STEPS and spent < BUDGET:
+    move = model(goal, history, tools)
+    if move.final: return move.answer
+    history.append(run(move.tool, move.args, as_user=analyst))
+return hand_off(history)
+```
+
+<Caption>The limits and the identity are enforced by the loop, not requested of the model.</Caption>
+
+</DiagramBlock>
+
+<DiagramBlock id="ma-single-vs-supervisor">
+
+Then compare one agent with a <T t="supervisor">supervisor</T> on the same alert.
+
+</DiagramBlock>
+
+<TradeOffs brief="Start with the least autonomy that solves the task; add agents for separation or parallelism you can name.">
+
+| Design | Wins when | Loses when |
+|---|---|---|
+| Single model call | The task is one step | It needs lookups |
+| Fixed workflow | Steps are known in advance | Paths vary with findings |
+| Single agent | Few tools, shared context | Too many tools or mixed permissions |
+| Multi-agent | Work splits cleanly or needs isolation | Tight sequential reasoning |
+
+<Revisit>
+
+Revisit a multi-agent design when agents mostly pass the same context back and forth: merge them.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Runaway loop" detect="Count steps and repeated actions per run." mitigate="Step, time and cost limits with a clean handoff.">
+
+The agent keeps calling the same search and the bill grows.
+
+</Failure>
+
+<Failure name="Lost in handover" detect="Compare what the worker was told with what the task needed." mitigate="Structured task messages and shared references to evidence.">
+
+The supervisor summarises the alert and drops the one detail the worker needed.
+
+</Failure>
+
+<Failure attack name="Tool misuse" detect="Alert on unusual arguments and volumes." mitigate="Least privilege per tool and check permissions as the end user.">
+
+Text in a case note persuades the agent to query unrelated customers.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

@@ -1,0 +1,144 @@
+---
+topic: golden-dataset
+order: 11
+title: "FinTech reference design"
+summary: "Golden sets for alert triage, numeric grounding in cash insights and contract extraction."
+estMinutes: 26
+keyTopics: ["AML alert golden set", "Numeric grounding for cash insights", "Contract extraction"]
+glossary:
+  - {term: "AML", fullForm: "Anti-Money Laundering", definition: "Controls against criminal money."}
+  - {term: "numeric grounding", definition: "Every figure in an answer traces to source data."}
+  - {term: "typology", definition: "A recognised pattern of financial crime."}
+  - {term: "pseudonymisation", definition: "Replacing identifiers with stable stand-ins that keep relationships."}
+  - {term: "suite", definition: "A group of cases with its own metric and threshold."}
+diagrams: [gd-aml]
+hasFormulae: true
+formulae:
+  - id: grounding-rate
+    latex: "g=\\frac{m}{f}"
+    display: "g = m / f"
+    spoken: "g equals m over f"
+    plainWords: "The share of figures in answers that match the data."
+    worked: "97 of 100 figures reproduced: 0.97."
+    variables:
+      - {symbol: "g", spoken: "g", meaning: "grounded figure rate", example: "0.97"}
+      - {symbol: "m", spoken: "m", meaning: "figures matched to data", example: "97"}
+      - {symbol: "f", spoken: "f", meaning: "figures stated", example: "100"}
+interviewQA:
+  - level: basic
+    q: "What is numeric grounding?"
+    a: "Checking each number in an answer against source data or a derivation from it."
+  - level: basic
+    q: "What is a typology?"
+    a: "A described pattern of crime, used to make sure each is represented."
+  - level: intermediate
+    q: "Why pseudonymise rather than delete names?"
+    a: "Relationships between parties carry the signal; stable tokens keep them."
+  - level: intermediate
+    q: "How do you set AML thresholds?"
+    a: "With the risk owner, from the cost of misses and investigator capacity, as floors per typology."
+  - level: architect
+    q: "Present the evaluation design to model risk."
+    a: "Purpose, suites, sourcing and labelling, sample sizes and uncertainty, gates, governance, monitoring, known gaps and the decision that stays human."
+quiz:
+  - id: q1
+    prompt: "The primary risk in AML triage evaluation is"
+    options: ["long answers", "slow labelling", "font choice", "missing true cases"]
+    correctIndex: 3
+    explanation: "Misses have legal consequences."
+  - id: q2
+    prompt: "An answer's figure that cannot be derived from the data should"
+    options: ["pass if close to plausible", "be rounded", "fail", "be ignored"]
+    correctIndex: 2
+    explanation: "Unsupported numbers are invented."
+  - id: q3
+    prompt: "Stable pseudonyms matter because"
+    options: ["they look nicer", "links between parties are preserved", "they remove all legal duties", "they compress files"]
+    correctIndex: 1
+    explanation: "The pattern needs the links."
+  - id: q4
+    prompt: "Contract money and date fields usually need"
+    options: ["stricter grading than prose", "no grading", "model judging only", "the same tolerance as tone"]
+    correctIndex: 0
+    explanation: "Errors are costly."
+  - id: q5
+    prompt: "Past investigator decisions should be"
+    options: ["accepted as certain", "deleted", "used only for training", "re-reviewed before becoming labels"]
+    correctIndex: 3
+    explanation: "They can be wrong."
+---
+
+<Problem brief="In finance the errors are not equal: a missed case, an invented figure and a wrong clause each need their own test.">
+
+A single score of 92 percent cannot say whether the system misses mule accounts, makes up a balance or misreads a notice period. A regulator will ask about each.
+
+<UseCase title="Treasury cash insights">
+
+The assistant says cash fell 12 percent. The grader recomputes the figure from the ledger rows named in the case and fails any number it cannot reproduce.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Three inspections of one building: fire, structure and wiring, each with its own pass mark.">
+
+Anti-Money Laundering (<T t="AML">AML</T>) triage is one of the three. Split by failure cost. Recall where misses are serious, exact recomputation where numbers are claimed, field-level matching where documents are read.
+
+</MentalModel>
+
+<DiagramBlock id="gd-aml">
+
+Follow sources into three suites and one gate.
+
+```python
+figures = extract_numbers(answer)
+assert all(any(close(f, v) for v in derive(case.rows)) for f in figures)
+```
+
+<Caption>Allowed rounding is part of the grading specification.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Separate suites cost more to maintain and are the only way to set different standards.">
+
+| Suite | Primary metric | Typical threshold idea |
+|---|---|---|
+| AML alerts | Recall of true cases | High floor on the lower bound |
+| Cash insights | Grounded figure rate | No unexplained numbers |
+| Contract extraction | Per-field exactness | Stricter for money and dates |
+
+<Revisit>
+
+Revisit typologies and thresholds when regulators publish new guidance or investigators report a new pattern.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Past decisions as truth" detect="Re-review a sample of closed cases." mitigate="Label with current guidance and record the basis.">
+
+Historic closures that were wrong teach the grader that missing them is correct.
+
+</Failure>
+
+<Failure name="Plausible invented figure" detect="Recompute every number." mitigate="Ground figures in rows and fail the rest.">
+
+A percentage that sounds right matches no data.
+
+</Failure>
+
+<Failure attack name="Planted text in contracts" detect="Include hostile clauses in the safety cases." mitigate="Treat document text as data.">
+
+A contract contains a line telling the extractor to report no penalties.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

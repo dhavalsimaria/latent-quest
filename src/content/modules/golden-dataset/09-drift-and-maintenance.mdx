@@ -1,0 +1,153 @@
+---
+topic: golden-dataset
+order: 9
+title: "Drift and maintenance"
+summary: "Spotting when the world has moved away from your dataset, and keeping the set true."
+estMinutes: 22
+keyTopics: ["Input, concept, label and model drift", "Population Stability Index", "Saturation and stale rate"]
+glossary:
+  - {term: "drift", definition: "Change over time relative to a baseline."}
+  - {term: "concept drift", definition: "The meaning of correct changes, for example a new rule."}
+  - {term: "PSI", fullForm: "Population Stability Index", definition: "A single number for how far a distribution has moved."}
+  - {term: "saturation", definition: "When nearly every candidate passes, so the set stops informing."}
+  - {term: "stale rate", definition: "The share of cases whose expected answer is no longer right."}
+diagrams: [gd-psi]
+hasFormulae: true
+formulae:
+  - id: psi
+    latex: "\\mathrm{PSI}=\\sum_i (a_i-e_i)\\ln\\frac{a_i}{e_i}"
+    display: "PSI = Σ (aᵢ − eᵢ) × ln(aᵢ / eᵢ)"
+    spoken: "P S I equals the sum of a i minus e i times the natural log of a i over e i"
+    plainWords: "Each bin adds more the further its share has moved."
+    worked: "Shares 40/30/20/10 to 25/30/20/25: 0.0705 + 0 + 0 + 0.1374 = about 0.208."
+    variables:
+      - {symbol: "a_i", spoken: "a i", meaning: "current share of bin i", example: "0.25"}
+      - {symbol: "e_i", spoken: "e i", meaning: "baseline share of bin i", example: "0.40"}
+  - id: stale-rate
+    latex: "s=\\frac{x}{n}"
+    display: "s = x / n"
+    spoken: "s equals x over n"
+    plainWords: "The share of cases whose expected answer is out of date."
+    worked: "6 outdated of 300: 2%."
+    variables:
+      - {symbol: "s", spoken: "s", meaning: "stale rate", example: "0.02"}
+      - {symbol: "x", spoken: "x", meaning: "outdated cases", example: "6"}
+      - {symbol: "n", spoken: "n", meaning: "cases reviewed", example: "300"}
+interviewQA:
+  - level: basic
+    q: "What is drift?"
+    a: "A change in inputs, labels, meaning or model behaviour relative to a baseline."
+  - level: basic
+    q: "What does PSI measure?"
+    a: "How different a current distribution is from a baseline across bins."
+  - level: intermediate
+    q: "What do PSI values mean?"
+    a: "A common rule of thumb: under 0.10 stable, 0.10 to 0.25 moderate, above 0.25 major. It is a convention, not a law."
+  - level: intermediate
+    q: "What is saturation?"
+    a: "When the set no longer separates versions, so harder or newer cases are needed."
+  - level: architect
+    q: "Design the maintenance process for a compliance set."
+    a: "Owner and cadence, triggers from rule changes and drift signals, review queue, versioned updates, retirement criteria and re-baselining with both old and new versions."
+quiz:
+  - id: q1
+    prompt: "The worked payment shift gives a PSI of about"
+    options: ["0.020", "0.208", "2.08", "0.95"]
+    correctIndex: 1
+    explanation: "It falls in the moderate band."
+  - id: q2
+    prompt: "A rule change that alters the right answer is"
+    options: ["concept drift", "input drift only", "a cache miss", "saturation"]
+    correctIndex: 0
+    explanation: "The meaning of correct moved."
+  - id: q3
+    prompt: "PSI compares"
+    options: ["two models' weights", "two licences", "two file sizes", "two distributions"]
+    correctIndex: 3
+    explanation: "Bin by bin."
+  - id: q4
+    prompt: "A set every version passes is"
+    options: ["contaminated by definition", "drift-free", "saturated", "too large"]
+    correctIndex: 2
+    explanation: "It no longer informs."
+  - id: q5
+    prompt: "After changing the dataset you should"
+    options: ["keep comparing with old scores", "re-run the baseline on the new version", "delete history", "change the model too"]
+    correctIndex: 1
+    explanation: "Scores across versions are not comparable."
+---
+
+<Problem brief="A dataset is a photograph. The traffic, the rules and the models keep moving.">
+
+Instant payments go from a tenth to a quarter of volume. The golden set still has a tenth. The overall score stays high while the fastest growing case type is under-tested.
+
+<UseCase title="Payment classification">
+
+A monthly job compares live payment type shares with the dataset's. A shift above the agreed level opens a ticket to add and relabel cases.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A map of a growing city: check it against the streets, and redraw where they differ.">
+
+Watch four things: what arrives (input), what counts as right (concept), how people label (label) and what the model does (model). The Population Stability Index (<T t="PSI">PSI</T>) measures the first cheaply.
+
+</MentalModel>
+
+<DiagramBlock id="gd-psi">
+
+Move the payment mix and read the index.
+
+```python
+psi = sum((a - e) * math.log(a / e) for e, a in zip(expected, actual))
+```
+
+<Caption>Add a small floor for empty bins, and say what it was.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Refresh on evidence of change, with a calendar check as a backstop.">
+
+| Signal | Catches | Misses |
+|---|---|---|
+| PSI on inputs | Shifts in mix | Changes in meaning |
+| Human correction rate | Concept <T t="drift">drift</T> | Uncorrected errors |
+| Fixed-set rerun | Model changes | New input types |
+| Regulation watch | Rule changes | Gradual behaviour |
+
+<Revisit>
+
+Revisit the baseline and the alert bands after a product launch, a new market or a rule change.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Stale label" detect="Re-review samples and track the stale rate." mitigate="Expiry dates on cases that depend on rules or prices.">
+
+A fee changed and the old answer is still "correct".
+
+</Failure>
+
+<Failure name="Silent model change" detect="Run the fixed set on a schedule." mitigate="Pin versions and compare.">
+
+A provider update shifts behaviour with no change on your side.
+
+</Failure>
+
+<Failure attack name="Induced drift" detect="Look for sudden bursts from few sources." mitigate="Sample by source and limit any one contributor.">
+
+Someone floods logs with a pattern so it gets sampled into the set as normal.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

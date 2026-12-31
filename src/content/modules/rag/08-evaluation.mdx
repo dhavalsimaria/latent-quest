@@ -1,0 +1,161 @@
+---
+topic: rag
+order: 8
+title: "Evaluation"
+summary: "Measuring retrieval and generation separately on a golden set, with automated graders that people keep honest."
+estMinutes: 24
+keyTopics: ["RAGAS metrics", "Context precision and recall", "Golden datasets and human review"]
+glossary:
+  - {term: "RAGAS", fullForm: "Retrieval Augmented Generation Assessment", definition: "A library of metrics that score retrieval and generation, often using a model as judge."}
+  - {term: "faithfulness", definition: "The share of claims in an answer that the retrieved context supports."}
+  - {term: "precision@k", definition: "Of the top k results, the share that are relevant."}
+  - {term: "recall@k", definition: "Of all relevant items, the share found in the top k."}
+  - {term: "golden dataset", definition: "Curated cases with agreed correct results, used to compare system versions."}
+diagrams: [rag-eval-map, rag-precision-recall]
+hasFormulae: true
+formulae:
+  - id: precision-at-k
+    latex: "\\mathrm{P@}k=\\frac{\\#\\,\\text{relevant in top }k}{k}"
+    display: "precision@k = relevant in top k / k"
+    spoken: "precision at k equals relevant results in the top k divided by k"
+    plainWords: "How clean the results are."
+    worked: "3 relevant among 5 returned: 3 / 5 = 0.60."
+    variables:
+      - {symbol: "k", spoken: "k", meaning: "number of results considered", example: "5"}
+  - id: recall-at-k
+    latex: "\\mathrm{R@}k=\\frac{\\#\\,\\text{relevant in top }k}{\\#\\,\\text{all relevant}}"
+    display: "recall@k = relevant in top k / all relevant"
+    spoken: "recall at k equals relevant results in the top k divided by all relevant documents"
+    plainWords: "How much of what was needed was found."
+    worked: "3 of 4 relevant documents in the top 5: 3 / 4 = 0.75."
+    variables:
+      - {symbol: "k", spoken: "k", meaning: "number of results considered", example: "5"}
+interviewQA:
+  - level: basic
+    q: "Which metrics would you track for RAG?"
+    a: "Retrieval: recall@k and precision@k. Generation: faithfulness and answer relevance. Plus latency, cost and refusal rate."
+  - level: basic
+    q: "What is faithfulness?"
+    a: "The share of the answer's claims supported by the retrieved context. It says nothing about whether the context was right."
+  - level: intermediate
+    q: "Precision versus recall in retrieval?"
+    a: "Recall is finding what is needed; precision is not adding noise. Larger k usually raises recall and lowers precision, so I pick k from measurements and a re-ranker."
+  - level: intermediate
+    q: "How do you trust a model judge?"
+    a: "Label a sample by hand, measure agreement, refine the rubric, pin the model version and re-check periodically."
+  - level: architect
+    q: "Design an evaluation strategy for a compliance assistant."
+    a: "Versioned golden set from real questions with source paragraphs, slices by regulation and business unit, retrieval and generation metrics, unanswerable and adversarial cases with zero tolerance for leaks, release gate with statistical comparison, sampled human review in production feeding new cases."
+quiz:
+  - id: q1
+    prompt: "An answer is fully supported by passages that are about the wrong product. Faithfulness is"
+    options: ["zero", "undefined", "equal to recall", "high although the answer is wrong"]
+    correctIndex: 3
+    explanation: "Faithfulness compares answer with context, not context with truth."
+  - id: q2
+    prompt: "Retrieving more documents usually"
+    options: ["raises recall and lowers precision", "raises both", "lowers recall", "changes neither"]
+    correctIndex: 0
+    explanation: "More items catch more relevant ones and also more noise."
+  - id: q3
+    prompt: "Four relevant documents exist and three appear in the top 5. Recall@5 is"
+    options: ["0.6", "0.75", "1.0", "0.25"]
+    correctIndex: 1
+    explanation: "Three of four relevant documents were found."
+  - id: q4
+    prompt: "Why report per slice?"
+    options: ["It reduces cost", "It removes the need for labels", "Averages hide failures in small important groups", "It makes k irrelevant"]
+    correctIndex: 2
+    explanation: "A small regulated slice barely moves the mean."
+  - id: q5
+    prompt: "A model judge should first be"
+    options: ["given a higher temperature", "used to train the retriever", "run once and trusted forever", "checked against human labels"]
+    correctIndex: 3
+    explanation: "Its agreement with people is what gives its scores meaning."
+volatileFacts:
+  - {fact: "The RAGAS metric names and definitions change between library versions.", asOf: "2026-12"}
+---
+
+<Problem brief={"\"It looked good in the demo\" cannot tell you whether last week's change made the assistant worse."}>
+
+A team swaps the embedding model and answers feel about the same. Three weeks later, questions about one product line have quietly started failing. No one could have seen it by trying a few questions by hand.
+
+<UseCase title="Release check for a policy assistant">
+
+Before each release, 200 real agent questions with known source paragraphs run through retrieval and generation. A change that drops recall on the chargeback slice is blocked, even if the overall average rose.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A school exam with a fixed paper: mark the search and the writing separately, so you know which to fix.">
+
+Libraries such as <T t="RAGAS">RAGAS</T> (Retrieval Augmented Generation Assessment) automate this. Score retrieval first: were the right passages fetched, and how much noise came with them. Then score the answer against those passages: is every claim supported. An answer can be faithful to the wrong passages, which is why one number is never enough.
+
+</MentalModel>
+
+<DiagramBlock id="rag-eval-map">
+
+See which part of the pipeline each metric judges.
+
+```python
+for case in golden:
+    hits = retrieve(case.question, user=case.user)
+    r.recall.append(recall_at_k(hits, case.relevant_ids, k=5))
+    r.faithful.append(judge(answer(case.question, hits), hits))
+```
+
+<Caption>Keep per-case results. An average cannot be debugged.</Caption>
+
+</DiagramBlock>
+
+<DiagramBlock id="rag-precision-recall">
+
+Now be the retriever. Pick what to return and watch precision and recall move against each other.
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Deterministic metrics where you have labels, model judges where you do not, and human review to keep the judges honest.">
+
+| Method | Wins when | Loses when |
+|---|---|---|
+| Precision and recall with labels | You know the right passages | Labels are missing or stale |
+| Model as judge | Judging support and relevance at volume | Uncalibrated, or grading its own kind kindly |
+| Human review | High stakes, new failure types | Volume and speed |
+| Online signals | Real usage, drift | Feedback is sparse and biased |
+
+<Revisit>
+
+Revisit the golden set when production questions drift away from it, or when every candidate passes and the set no longer separates good from bad.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Average hides a slice" detect="Report per product, language and risk level." mitigate="Set floors per critical slice.">
+
+Overall <T t="faithfulness">faithfulness</T> holds while one regulated product fails.
+
+</Failure>
+
+<Failure name="Judge drift" detect="Re-score a fixed human-labelled sample whenever the judge model changes." mitigate="Pin judge versions and keep a calibration set.">
+
+A new judge model is more lenient and every release looks better.
+
+</Failure>
+
+<Failure attack name="Contaminated test set" detect="Restrict access and check for test cases in prompts or training data." mitigate="Held-out split, rotation and access logs.">
+
+Examples from the test set are copied into the prompt and scores rise without real improvement.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

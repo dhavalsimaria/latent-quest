@@ -1307,3 +1307,77 @@
     min-height: 2.75rem;
   }
 }
+
+@layer components {
+  .widget-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+  }
+  .widget .tool,
+  .widget .chip {
+    background-color: var(--paper-raised);
+  }
+  .widget .presets button[aria-pressed='true'] {
+    background-color: var(--ink);
+  }
+  .widget .controls,
+  .widget .stage {
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    padding: 0.8rem;
+    min-width: 0;
+  }
+  .widget output {
+    display: block;
+  }
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+  }
+  .widget-note {
+    margin-top: 0.8rem;
+    font-size: var(--step--1);
+    background: var(--paper-raised);
+    padding: 0.5rem 0.8rem;
+  }
+  .passage {
+    font-size: var(--step--1);
+    line-height: 2;
+  }
+  .passage span[data-in='true'] {
+    background: var(--paper-sunk);
+    box-shadow: 0 2px 0 var(--accent);
+  }
+  .passage span[data-shared='true'] {
+    text-decoration: underline double var(--data);
+  }
+  .doc-grid {
+    list-style: none !important;
+    padding: 0 !important;
+    display: grid;
+    gap: 0.4rem;
+  }
+}
+
+@layer components {
+  .sheet {
+    margin-top: 2.5rem;
+    display: grid;
+    gap: 1rem;
+  }
+  .sheet > * {
+    min-width: 0;
+  }
+  @media print {
+    .sheet .plate {
+      break-inside: avoid;
+    }
+  }
+}

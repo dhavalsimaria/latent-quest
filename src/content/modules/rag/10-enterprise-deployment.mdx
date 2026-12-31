@@ -1,0 +1,132 @@
+---
+topic: rag
+order: 10
+title: "Enterprise deployment"
+summary: "Isolating tenants, redacting personal data and building a request path an auditor can follow."
+estMinutes: 22
+keyTopics: ["Multi-tenant isolation", "PII redaction", "Compliance-grade architecture"]
+glossary:
+  - {term: "tenant", definition: "A customer or business unit whose data must stay apart from others."}
+  - {term: "PII", fullForm: "Personally Identifiable Information", definition: "Data that identifies a person."}
+  - {term: "ACL", fullForm: "Access Control List", definition: "The list of who may read a document."}
+  - {term: "audit log", definition: "An append-only record of who did what and when."}
+  - {term: "data residency", definition: "A requirement that data is stored and processed in a given region."}
+diagrams: [rag-enterprise]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What does multi-tenant isolation mean?"
+    a: "One tenant can never read or influence another's data, in the index, caches, logs or memory."
+  - level: basic
+    q: "Where is PII redacted?"
+    a: "As early as possible: at ingestion for the corpus and at the gateway for queries, before data reaches logs or external services."
+  - level: intermediate
+    q: "How do document permissions reach retrieval?"
+    a: "ACL metadata is copied to each chunk at ingestion, kept in sync by events, and applied as a filter inside the search using the caller's verified groups."
+  - level: intermediate
+    q: "What goes in an audit log?"
+    a: "Identity, time, tenant, question, retrieved document versions, answer, model and prompt versions and any action taken, stored append-only with restricted access."
+  - level: architect
+    q: "Present the architecture to a risk committee."
+    a: "Start with data classes and threats, then the controls on the request path, what is stored where, residency, retention and erasure, how leaks are tested, what a person approves, and the residual risks you are asking them to accept."
+quiz:
+  - id: q1
+    prompt: "Where must the tenant id come from?"
+    options: ["A field the browser sends", "The verified identity token", "The question text", "The model's guess"]
+    correctIndex: 1
+    explanation: "Client input can be forged."
+  - id: q2
+    prompt: "Why is a semantic cache a tenant risk?"
+    options: ["It is slow", "It cannot store text", "A cached answer may be served to another tenant", "It removes citations"]
+    correctIndex: 2
+    explanation: "Cache keys must include tenant and permissions."
+  - id: q3
+    prompt: "An audit log should be"
+    options: ["editable by the model", "deleted daily", "public", "append-only and access-controlled"]
+    correctIndex: 3
+    explanation: "Its value is that it cannot be quietly changed."
+  - id: q4
+    prompt: "Asking the model to hide restricted passages is"
+    options: ["not a control", "sufficient if polite", "the same as a filter", "required by all regulators"]
+    correctIndex: 0
+    explanation: "The data is already in the prompt and can be extracted."
+  - id: q5
+    prompt: "A withdrawn permission should"
+    options: ["wait for the yearly rebuild", "take effect in retrieval promptly", "apply only to new users", "be handled by the prompt"]
+    correctIndex: 1
+    explanation: "Stale ACLs keep exposing documents."
+---
+
+<Problem brief="A prototype that answers well can still be unshippable: it cannot say who may see what, or prove what it showed to whom.">
+
+The pilot indexed every policy into one collection. In production, treasury documents are not for branch staff, two business units must never see each other's data, and an auditor wants a record. None of that can be added by editing the prompt.
+
+<UseCase title="Shared platform at a bank">
+
+One retrieval platform serves cards, lending and wealth. Each has its own namespace, access groups travel on every chunk, Personally Identifiable Information (<T t="PII">PII</T>) is masked before logging, and the model endpoint is pinned to the required region.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A bank vault with a front desk: identity first, then only the drawers you may open, and a visitors' book.">
+
+Each control sits where it cannot be talked round. The Access Control List (<T t="ACL">ACL</T>) filter is in the search, not in the instructions. Redaction happens before data travels. The log is written by the system, not by the model.
+
+</MentalModel>
+
+<DiagramBlock id="rag-enterprise">
+
+Follow a request through every gate.
+
+```python
+hits = index.search(
+    q, namespace=session.tenant,               # from the verified token
+    filter={"acl": {"$in": session.groups}})   # never from the request body
+```
+
+<Caption>Tenant and groups come from authentication. A client-supplied tenant id is an invitation.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Isolation strength trades against cost and operations; choose per data class, not once for everything.">
+
+| Isolation model | Wins when | Loses when |
+|---|---|---|
+| Shared index with filters | Many small tenants | One missed filter leaks |
+| Namespace per <T t="tenant">tenant</T> | Clear boundary at moderate cost | Very many tenants |
+| Separate deployment | Contracts or regulators demand it | Cost and upgrades multiply |
+
+<Revisit>
+
+Revisit isolation when a tenant's contract or a new regulation requires physical separation, or when noisy neighbours affect latency.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Filter from client input" detect="Test by altering identifiers in requests." mitigate="Derive tenant and groups server side from the verified identity.">
+
+Changing one field in a request returns another unit's documents.
+
+</Failure>
+
+<Failure name="Unredacted export" detect="Sample outbound payloads and logs for identifiers." mitigate="Redact at the boundary and block unknown destinations.">
+
+Account numbers reach an external model or log store.
+
+</Failure>
+
+<Failure attack name="Exfiltration through answer links" detect="Block or rewrite external links and images in output." mitigate="Output guard with an allow-list and a strict content security policy in the client.">
+
+An injected instruction makes the model render an image URL that carries customer data to an attacker.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

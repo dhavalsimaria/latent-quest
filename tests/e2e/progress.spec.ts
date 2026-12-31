@@ -38,12 +38,12 @@ async function completeNaiveRag(page: Page) {
 
 test('learner journey: module done, bar shows 1 of 12, survives reload', async ({ page }) => {
   await completeNaiveRag(page);
-  await expect(page.getByTestId('topic-count')).toContainText(/1 of \d+/);
+  await expect(page.getByTestId('topic-count')).toContainText(/1 of 12/);
   await expect(page.getByText('Module complete').first()).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId('topic-count')).toContainText(/1 of \d+/);
+  await expect(page.getByTestId('topic-count')).toContainText(/1 of 12/);
   await page.goto('/');
-  await expect(page.getByTestId('topic-count').first()).toContainText(/1 of \d+/);
+  await expect(page.getByTestId('topic-count').first()).toContainText(/1 of 12/);
 });
 
 test('export then import round-trips progress', async ({ page }) => {

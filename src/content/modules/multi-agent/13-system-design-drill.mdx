@@ -1,0 +1,131 @@
+---
+topic: multi-agent
+order: 13
+title: "System design drill"
+summary: "Design a multi-agent system under time pressure, starting by asking whether it should be one."
+estMinutes: 25
+keyTopics: ["Justifying agents", "Roles, state and safety", "Defending cost and evaluation"]
+glossary:
+  - {term: "orchestration", definition: "Deciding which agent or step runs next."}
+  - {term: "blast radius", definition: "How much harm a single failure or compromise can cause."}
+  - {term: "human approval", definition: "A required confirmation before a consequential action."}
+  - {term: "non-functional requirement", definition: "A requirement about behaviour such as latency, cost, security or audit."}
+diagrams: [ma-drill-canvas]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "How do you open a design answer?"
+    a: "Restate the problem, ask about users, risk, data and scale, and name the simplest baseline."
+  - level: intermediate
+    q: "How do you justify each agent?"
+    a: "By a distinct permission set, independent work or separate expertise that measurably helps."
+  - level: intermediate
+    q: "What do you say about failure?"
+    a: "Timeouts, retries with idempotency, step limits, compensation and a human path."
+  - level: architect
+    q: "The interviewer says one agent must send payments. What changes?"
+    a: "Separate read from write, approvals and limits, idempotency, quarantine of untrusted content, audit, canary and a kill switch."
+  - level: architect
+    q: "How would you know the system is better than the current process?"
+    a: "Offline cases from history, shadow running, then measured handling time, error rate and escalations with a rollback rule."
+quiz:
+  - id: q1
+    prompt: "Before proposing agents you should"
+    options: ["pick a framework", "count GPUs", "state the simpler alternative", "name the dashboard"]
+    correctIndex: 2
+    explanation: "It shows the choice is justified."
+  - id: q2
+    prompt: "Each agent should have"
+    options: ["every tool", "no limits", "a personality", "a narrow tool list and a reason to exist"]
+    correctIndex: 3
+    explanation: "Scope and justification."
+  - id: q3
+    prompt: "Exact matching in reconciliation is best done by"
+    options: ["ordinary code", "a debate of agents", "a swarm", "a critic"]
+    correctIndex: 0
+    explanation: "It is deterministic."
+  - id: q4
+    prompt: "Blast radius is reduced by"
+    options: ["longer prompts", "removing capabilities", "more agents with all tools", "higher temperature"]
+    correctIndex: 1
+    explanation: "Less reach means less harm."
+  - id: q5
+    prompt: "A design answer should end with"
+    options: ["a slogan", "more boxes", "evaluation, cost and rollout", "the model's version only"]
+    correctIndex: 2
+    explanation: "It shows how you would know and ship."
+---
+
+<Problem brief="The strongest answer often begins by removing agents from the question.">
+
+"Design a multi-agent system for reconciliation" invites five boxes. Half of reconciliation is exact matching that needs no model at all. Saying so first earns the right to add agents where ambiguity remains.
+
+<UseCase title="Exception handling after reconciliation">
+
+Rules match most items. An agent investigates only the exceptions with read tools, proposes a resolution with evidence, and a person approves postings.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A surgeon's checklist: justify, design, defend, prove.">
+
+Say the simplest alternative, then give each agent a reason to exist, a narrow tool list and a failure story. End with how you would measure it and what would make you simplify.
+
+</MentalModel>
+
+<DiagramBlock id="ma-drill-canvas">
+
+Step through the canvas, then redraw it from memory.
+
+```python
+1. Is an agent needed?      4. State, crashes, retries
+2. Roles and their tools    5. Threats and approvals
+3. Orchestration pattern    6. Evaluation, cost, rollout
+```
+
+<Caption>Six questions, about five minutes each.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Name the pattern you chose and the one you rejected, with the measurement that would change your mind.">
+
+| Choice | Say when you pick it | Say when you would drop it |
+|---|---|---|
+| One agent | Tools and permissions are similar | Context or rights must split |
+| Supervisor | Work varies per case | The path turns out fixed |
+| Workflow with model steps | Audit matters most | Steps cannot be known ahead |
+
+<Revisit>
+
+Revisit your answer when the interviewer changes a constraint; show what moves and what stays.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Agent theatre" detect="Ask what each agent does that code could not." mitigate="Replace deterministic steps with code.">
+
+Five agents with job titles pass text around to do a lookup.
+
+</Failure>
+
+<Failure name="No failure story" detect="Check for crash, loop and wrong-answer handling." mitigate="State the limits, retries and handoff.">
+
+The design assumes every call succeeds.
+
+</Failure>
+
+<Failure attack name="Unexamined blast radius" detect="List what the most exposed agent can touch." mitigate="Reduce tools and require approvals.">
+
+The web-reading agent can also post ledger entries.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

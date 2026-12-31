@@ -1,0 +1,32 @@
+---
+import FormulaCard from '../../../components/lesson/FormulaCard.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { getModules, moduleSlug } from '../../../lib/catalogue';
+
+const modules = (await getModules()).filter(
+  (m) => m.data.topic === 'golden-dataset' && m.data.formulae.length,
+);
+---
+
+<Layout
+  title="Golden dataset formula sheet"
+  description="Every golden dataset formula with its spoken form, meaning and a worked example."
+>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="label">Golden datasets</p>
+      <h1>Formula sheet</h1>
+      <p>Every formula of the topic on one page. Use your browser’s print command for paper.</p>
+    </header>
+    {modules.map((m) => (
+      <section class="sheet" aria-labelledby={`f-${m.data.order}`}>
+        <h2 id={`f-${m.data.order}`}>
+          <a href={`/topics/golden-dataset/${moduleSlug(m)}`}>{m.data.title}</a>
+        </h2>
+        {m.data.formulae.map((f) => (
+          <FormulaCard formula={f} />
+        ))}
+      </section>
+    ))}
+  </div>
+</Layout>

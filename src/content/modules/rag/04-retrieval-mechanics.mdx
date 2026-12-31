@@ -1,0 +1,148 @@
+---
+topic: rag
+order: 4
+title: "Retrieval mechanics"
+summary: "Dense and keyword search, rank fusion, cross-encoder re-ranking and diversity: how to choose what reaches the prompt."
+estMinutes: 24
+keyTopics: ["Dense vs sparse (BM25)", "Hybrid search and RRF", "Cross-encoder re-ranking and MMR"]
+glossary:
+  - {term: "BM25", fullForm: "Best Matching 25", definition: "A keyword ranking function that rewards rare query words and discounts long documents."}
+  - {term: "dense retrieval", definition: "Search by closeness of embeddings, so paraphrases match."}
+  - {term: "hybrid search", definition: "Running keyword and dense search together and merging the results."}
+  - {term: "RRF", fullForm: "Reciprocal Rank Fusion", definition: "Merging ranked lists by summing one over k plus the rank."}
+  - {term: "cross-encoder", definition: "A model that reads query and passage together and scores their relevance."}
+  - {term: "MMR", fullForm: "Maximal Marginal Relevance", definition: "Picking results that are relevant and unlike those already picked."}
+diagrams: [rag-hybrid, rag-rrf]
+hasFormulae: true
+formulae:
+  - id: rrf
+    latex: "\\mathrm{RRF}(d)=\\sum_{r}\\frac{1}{k+\\mathrm{rank}_r(d)}"
+    display: "RRF(d) = Σ_lists 1 / (k + rank(d))"
+    spoken: "R R F of d equals the sum over lists of one over k plus the rank of d"
+    plainWords: "Each list that contains a document adds a small score, larger for better ranks."
+    worked: "Ranked 1st and 5th with k = 60: 1/61 + 1/65 = 0.0318."
+    variables:
+      - {symbol: "d", spoken: "d", meaning: "the document being scored", example: "the FX-402 fee sheet"}
+      - {symbol: "k", spoken: "k", meaning: "a constant that softens the advantage of top ranks", example: "60"}
+      - {symbol: "rank(d)", spoken: "rank of d", meaning: "position of the document in one list, starting at 1", example: "5"}
+    widget: rag-rrf
+interviewQA:
+  - level: basic
+    q: "Dense versus sparse retrieval?"
+    a: "Dense uses embeddings and matches meaning. Sparse, such as BM25, matches terms weighted by rarity. Dense handles paraphrase; sparse handles identifiers and names."
+  - level: basic
+    q: "What is re-ranking?"
+    a: "A second, more accurate model reorders a shortlist from fast retrieval, so the few passages in the prompt are the best ones."
+  - level: intermediate
+    q: "Why does RRF use ranks?"
+    a: "Cosine similarities and BM25 scores are on different, query-dependent scales. Ranks are comparable without calibration, and the constant k softens the influence of any single list's top result."
+  - level: intermediate
+    q: "Bi-encoder versus cross-encoder?"
+    a: "A bi-encoder embeds query and passage separately, so passages can be indexed ahead. A cross-encoder reads them together, which is more accurate but must run per pair at query time."
+  - level: architect
+    q: "Retrieval quality is poor for one product line. How do you investigate?"
+    a: "Build a set of failing questions with the expected passages. Measure recall at each stage: keyword, dense, fused, re-ranked. The stage where the passage disappears names the fix, whether that is vocabulary, chunking, filters or the model."
+quiz:
+  - id: q1
+    prompt: "Which query most needs keyword search?"
+    options: ["\"How do I get my money back sooner?\"", "\"What is your refund approach?\"", "\"Can customers change their mind?\"", "\"Explain error E1047\""]
+    correctIndex: 3
+    explanation: "An exact identifier carries the meaning."
+  - id: q2
+    prompt: "With k = 60, a document ranked 1st in one list only scores"
+    options: ["1/61", "1/60", "60", "1"]
+    correctIndex: 0
+    explanation: "The score is 1 / (k + rank) with rank starting at 1."
+  - id: q3
+    prompt: "Why not add dense and BM25 scores directly?"
+    options: ["Addition is slow", "They are on unrelated scales", "BM25 has no scores", "Scores are always negative"]
+    correctIndex: 1
+    explanation: "Without calibration one list dominates arbitrarily."
+  - id: q4
+    prompt: "A cross-encoder is applied to a shortlist because"
+    options: ["it cannot read short text", "it replaces the index", "it runs once per query and passage pair", "it only works on images"]
+    correctIndex: 2
+    explanation: "Its cost grows with every candidate."
+  - id: q5
+    prompt: "MMR is mainly used to"
+    options: ["encrypt results", "increase the vector length", "translate queries", "reduce near-duplicate results"]
+    correctIndex: 3
+    explanation: "It trades a little relevance for diversity."
+---
+
+<Problem brief="Meaning-based search misses exact codes. Keyword search misses paraphrases. Real questions contain both.">
+
+An agent asks "what is FX-402 and can I waive it". Dense retrieval understands "waive" but treats the code as noise. Best Matching 25 (<T t="BM25">BM25</T>) finds the code exactly and has no idea that "waive" means the same as "reverse the fee". Either alone fails a normal question.
+
+<UseCase title="Fee code lookup at a payment processor">
+
+Internal documents are full of identifiers: error codes, scheme reason codes, product names. Hybrid search with a re-ranker is a common design because it handles both the identifier and the plain-language part of the question.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Two librarians, one who knows the catalogue numbers and one who knows what you mean; a specialist then reads both piles.">
+
+Fuse the two piles by rank, not score (this is Reciprocal Rank Fusion), because their scores live on different scales. Then let a slower, sharper reader reorder the top few dozen. Finally, avoid handing over five copies of the same paragraph, which is the job of Maximal Marginal Relevance.
+
+</MentalModel>
+
+<DiagramBlock id="rag-hybrid">
+
+Follow a question through both searches, fusion and re-ranking.
+
+```python
+fused = rrf([dense.search(q, 50), bm25.search(q, 50)], k=60)
+top = cross_encoder.rerank(q, fused[:30])[:5]
+```
+
+<Caption>Retrieve widely and cheaply, then spend compute on a short list.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Add stages only when measurements show a gap: hybrid for identifiers, a re-ranker for precision, MMR for redundancy.">
+
+| Technique | Buys | Costs |
+|---|---|---|
+| Dense only | Paraphrase matching | Weak on codes and names |
+| BM25 only | Exact terms, explainable | No synonyms |
+| Hybrid with <T t="RRF">RRF</T> | Both, without score calibration | Two indexes to keep in step |
+| Cross-encoder | Much better ordering | Latency per candidate |
+| <T t="MMR">MMR</T> | Less duplication | May drop a second useful passage |
+
+<Revisit>
+
+Revisit when the right passage sits in the top 50 but not the top 5 (add or improve re-ranking) or is absent altogether (fix chunking, query or index instead).
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Re-ranker latency blowout" detect="Trace per-stage latency at p95." mitigate="Cap candidates, batch scoring, set a timeout that falls back to the fused order.">
+
+Re-ranking 500 candidates turns a fast assistant into a slow one.
+
+</Failure>
+
+<Failure name="Index drift between lanes" detect="Compare document counts and versions in both indexes." mitigate="Write both from one ingestion job and publish atomically.">
+
+A withdrawn policy is removed from the vector index but still found by keyword.
+
+</Failure>
+
+<Failure attack name="Keyword stuffing" detect="Watch for documents that rank for unrelated queries." mitigate="Limit who can publish, cap term frequency effects and review new sources.">
+
+An uploaded document repeats popular terms so that it, and its instructions, appear in most answers.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

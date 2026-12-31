@@ -1,0 +1,134 @@
+---
+topic: multi-agent
+order: 12
+title: "Enterprise reference architectures"
+summary: "AML investigation, software delivery agents and support copilots, with the regulation that shapes them."
+estMinutes: 26
+keyTopics: ["AML investigation", "SDLC agents and support copilots", "GDPR, PSD2 and AMLD6"]
+glossary:
+  - {term: "AML", fullForm: "Anti-Money Laundering", definition: "Controls against criminal money."}
+  - {term: "SDLC", fullForm: "Software Development Life Cycle", definition: "The stages from requirement to running software."}
+  - {term: "GDPR", fullForm: "General Data Protection Regulation", definition: "The European Union's personal data law."}
+  - {term: "PSD2", fullForm: "Payment Services Directive 2", definition: "European rules for payment services, including strong customer authentication."}
+  - {term: "AMLD6", fullForm: "Sixth Anti-Money Laundering Directive", definition: "A European directive on money laundering offences and liability."}
+diagrams: [ma-reference]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What does a support copilot do?"
+    a: "Retrieves relevant policy and history and drafts replies or suggests actions for an agent to approve."
+  - level: basic
+    q: "Why are humans kept in AML decisions?"
+    a: "Accountability, legal duties and the cost of both missed and false findings."
+  - level: intermediate
+    q: "Where does GDPR affect agent design?"
+    a: "Lawful basis, data minimisation, access and erasure across stores and memory, residency and automated decision rules."
+  - level: intermediate
+    q: "What would you let a coding agent do alone?"
+    a: "Work in a sandbox on a branch with tests; merging and deploying stay gated."
+  - level: architect
+    q: "Architect an AML multi-agent system for a European bank."
+    a: "Queue, durable orchestrator, narrowly scoped read agents, isolated web reader, cited draft, investigator decision, append-only case record, in-region models, retention and erasure rules and evaluation on past cases."
+quiz:
+  - id: q1
+    prompt: "The safest place for a filing capability is"
+    options: ["in every agent", "in the web-reading agent", "in the prompt", "with a named person, not the agent"]
+    correctIndex: 3
+    explanation: "Accountability and damage control."
+  - id: q2
+    prompt: "GDPR is primarily about"
+    options: ["personal data", "model accuracy", "payment card formats", "container orchestration"]
+    correctIndex: 0
+    explanation: "It governs processing of personal data."
+  - id: q3
+    prompt: "A claim in a case draft should carry"
+    options: ["a confidence adjective", "a source record", "a model name only", "nothing"]
+    correctIndex: 1
+    explanation: "It must be verifiable."
+  - id: q4
+    prompt: "PSD2 concerns"
+    options: ["data centre cooling", "software licensing", "payment services", "image retrieval"]
+    correctIndex: 2
+    explanation: "It regulates payment services in Europe."
+  - id: q5
+    prompt: "A sign of automation bias is"
+    options: ["long review times", "many overrides", "detailed notes", "reviewers rarely opening evidence"]
+    correctIndex: 3
+    explanation: "Approval has become a reflex."
+volatileFacts:
+  - {fact: "Regulatory texts and supervisory guidance on AI change; have legal and compliance confirm before relying on this module.", asOf: "2026-12"}
+---
+
+<Problem brief="A regulated design is judged by whether a person can be accountable for each decision and reconstruct it later.">
+
+A model that closes alerts on its own may be fast and is not something a money laundering reporting officer can sign for. The architecture must keep the decision, and the evidence for it, with a named person.
+
+<UseCase title="AML investigation">
+
+Agents gather account history, counterparties and news, each with narrow read access. A checked draft with citations goes to an investigator, who decides and files.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Junior analysts prepare the file; the officer signs it.">
+
+The same skeleton serves three settings: Anti-Money Laundering (<T t="AML">AML</T>) work, the Software Development Life Cycle (<T t="SDLC">SDLC</T>) and support. The rules that shape it include the General Data Protection Regulation (<T t="GDPR">GDPR</T>), the Payment Services Directive 2 (<T t="PSD2">PSD2</T>) and the Sixth Anti-Money Laundering Directive (<T t="AMLD6">AMLD6</T>). In software delivery agents propose changes and continuous integration plus a reviewer accept them. In support, the copilot drafts and the human sends, or sends only low-risk answers.
+
+</MentalModel>
+
+<DiagramBlock id="ma-reference">
+
+Walk the investigation design and find where authority sits.
+
+```python
+draft = assemble(findings)           # every claim has a record id
+assert all(c.source for c in draft.claims)
+queue_for_investigator(draft)        # no tool here can file
+```
+
+<Caption>The absence of a filing tool is the control.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Give agents preparation; keep judgement, money and regulatory filings with accountable people until evidence and regulators support otherwise.">
+
+| Setting | Automate | Keep human |
+|---|---|---|
+| AML investigation | Evidence gathering and drafting | Decision and filing |
+| SDLC | Code, tests, first review | Merge and release to production |
+| Support copilot | Retrieval and drafts | Refunds, exceptions, complaints |
+
+<Revisit>
+
+Revisit autonomy levels as measured error rates, regulation and supervisory expectations change.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Automation bias" detect="Measure how often reviewers change drafts." mitigate="Show evidence first, sample re-review, rotate.">
+
+Investigators approve drafts without opening the records.
+
+</Failure>
+
+<Failure name="Unexplainable outcome" detect="Try reconstructing a past case from logs." mitigate="Record inputs, versions, tool calls and the human decision.">
+
+An auditor asks why an alert was closed and only the conclusion survives.
+
+</Failure>
+
+<Failure attack name="Evidence tampering through content" detect="Cross-check claims from untrusted sources." mitigate="Label source trust; never let web content alone clear or accuse.">
+
+A planted article says the subject was cleared and the draft repeats it.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

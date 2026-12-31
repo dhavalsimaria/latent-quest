@@ -1,0 +1,181 @@
+---
+topic: golden-dataset
+order: 10
+title: "Enterprise concerns"
+summary: "Multi-tenant datasets, personal data, anonymity, residency, access control and erasure."
+estMinutes: 28
+keyTopics: ["Multi-tenant models and PII vault", "k-anonymity, residency and RBAC", "GDPR erasure"]
+glossary:
+  - {term: "PII", fullForm: "Personally Identifiable Information", definition: "Data that identifies a person."}
+  - {term: "k-anonymity", definition: "Each record shares its identifying attributes with at least k − 1 others."}
+  - {term: "quasi-identifier", definition: "An attribute harmless alone that identifies in combination, such as age with postcode."}
+  - {term: "RBAC", fullForm: "Role-Based Access Control", definition: "Permissions granted by job role."}
+  - {term: "GDPR", fullForm: "General Data Protection Regulation", definition: "The European Union's personal data law."}
+diagrams: [gd-tenant-sample, gd-kanon, gd-erasure]
+hasFormulae: true
+formulae:
+  - id: tenant-sample
+    latex: "n_t=\\left\\lceil\\frac{z^2\\,p(1-p)}{E^2}\\right\\rceil"
+    display: "nₜ = ⌈z² × p(1 − p) / E²⌉"
+    spoken: "n t equals the ceiling of z squared times p times one minus p over E squared"
+    plainWords: "Cases each tenant needs for the margin wanted."
+    worked: "z = 1.96, p = 0.90: E = 0.10 gives 35, E = 0.05 gives 139. For 20 tenants, 700 against 2,780."
+    variables:
+      - {symbol: "n_t", spoken: "n t", meaning: "cases per tenant", example: "139"}
+      - {symbol: "z", spoken: "z", meaning: "confidence score", example: "1.96"}
+      - {symbol: "p", spoken: "p", meaning: "expected pass rate", example: "0.90"}
+      - {symbol: "E", spoken: "E", meaning: "margin of error", example: "0.05"}
+  - id: k-anonymity
+    latex: "k=\\min_g \\lvert g\\rvert"
+    display: "k = smallest group size"
+    spoken: "k equals the minimum over groups of the size of group g"
+    plainWords: "How well the most exposed record hides."
+    worked: "Groups of 4, 3 and 5 records: k = 3."
+    variables:
+      - {symbol: "k", spoken: "k", meaning: "smallest group size", example: "3"}
+      - {symbol: "g", spoken: "g", meaning: "a group of records with the same quasi-identifiers", example: "4"}
+  - id: erasure-budget
+    latex: "B=D-(l+p+d+v)"
+    display: "B = D − (l + p + d + v)"
+    spoken: "B equals D minus the sum of l, p, d and v"
+    plainWords: "The days of slack left in an erasure."
+    worked: "30 − (3 + 2 + 5 + 4) = 16 days."
+    variables:
+      - {symbol: "B", spoken: "capital B", meaning: "buffer in days", example: "16"}
+      - {symbol: "D", spoken: "capital D", meaning: "deadline in days", example: "30"}
+      - {symbol: "l", spoken: "l", meaning: "days to locate", example: "3"}
+      - {symbol: "p", spoken: "p", meaning: "days to purge", example: "2"}
+      - {symbol: "d", spoken: "d", meaning: "days for derived copies", example: "5"}
+      - {symbol: "v", spoken: "v", meaning: "days to verify", example: "4"}
+interviewQA:
+  - level: basic
+    q: "What is a PII vault?"
+    a: "A separate, tightly controlled store mapping tokens to real identifiers."
+  - level: basic
+    q: "What is k-anonymity?"
+    a: "Every record is indistinguishable from at least k − 1 others on its quasi-identifiers."
+  - level: intermediate
+    q: "Limits of k-anonymity?"
+    a: "If a group all share a sensitive value it still leaks, and outside data can narrow groups."
+  - level: intermediate
+    q: "How does erasure work with immutable versions?"
+    a: "Keep content deletable behind references or keys, delete or crypto-shred, record a new version, and keep only what law requires."
+  - level: architect
+    q: "Design data governance for a multi-tenant evaluation platform."
+    a: "Regional storage, tenant isolation, tokenisation vault, role-based access with logs, subject index, retention schedule, erasure pipeline with verification and a data protection impact assessment."
+quiz:
+  - id: q1
+    prompt: "For p = 0.90 and E = 0.05 each tenant needs"
+    options: ["139 cases", "35 cases", "700 cases", "2,780 cases"]
+    correctIndex: 0
+    explanation: "The margin formula gives 139."
+  - id: q2
+    prompt: "k is the"
+    options: ["number of columns", "number of tenants", "retention in days", "size of the smallest group of matching records"]
+    correctIndex: 3
+    explanation: "The weakest group sets it."
+  - id: q3
+    prompt: "Which is a quasi-identifier?"
+    options: ["A random case id", "The dataset version", "Postcode", "The grader name"]
+    correctIndex: 2
+    explanation: "It identifies in combination."
+  - id: q4
+    prompt: "Stages of 3, 2, 5 and 4 days against a 30-day limit leave"
+    options: ["14 days", "16 days", "30 days", "0 days"]
+    correctIndex: 1
+    explanation: "30 minus 14."
+  - id: q5
+    prompt: "Erasure is feasible only if you can"
+    options: ["find every copy linked to the person", "retrain nothing", "delete the whole set", "ignore exports"]
+    correctIndex: 0
+    explanation: "Lineage and an index make it possible."
+volatileFacts:
+  - {fact: "Legal deadlines and residency duties depend on jurisdiction; confirm with counsel.", asOf: "2026-12"}
+---
+
+<Problem brief="An evaluation set made from real customers is a store of real customer data, with every duty that brings.">
+
+A customer asks for erasure. Their invoices sit in the golden set, two older versions, a labelling tool export and a judge's log. Nobody had planned how to find them.
+
+<UseCase title="Shared evaluation platform for many banks">
+
+Each tenant's cases stay in its region. A vault holds the real identifiers and the set holds tokens. Roles decide who may see raw documents, and a subject index makes erasure possible.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A hospital record room: coded folders, a locked key book, and a log of who opened what.">
+
+Three duties meet here: protecting Personally Identifiable Information (<T t="PII">PII</T>), limiting access by Role-Based Access Control (<T t="RBAC">RBAC</T>) and honouring the General Data Protection Regulation (<T t="GDPR">GDPR</T>). Keep identity apart from content, make each person findable so they can be removed, and check that the harmless columns do not add up to a name.
+
+</MentalModel>
+
+<DiagramBlock id="gd-tenant-sample">
+
+How many cases every tenant needs for a given precision.
+
+```python
+record.account = vault.tokenise(account, tenant=t)   # same input, same token
+index.add(subject=vault.subject_id(account), case=record.id)
+```
+
+<Caption>The subject index is what turns an erasure request into a query.</Caption>
+
+</DiagramBlock>
+
+<DiagramBlock id="gd-kanon">
+
+Generalise attributes until no record stands alone.
+
+</DiagramBlock>
+
+<DiagramBlock id="gd-erasure">
+
+Add up the erasure stages against the deadline.
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Per-tenant sets prove more and cost more; decide by contract and risk, and state what pooled numbers do not show.">
+
+| Model | Wins when | Loses when |
+|---|---|---|
+| Pooled set | Similar tenants, limited budget | Tenant-specific failures |
+| Per-tenant sets | Contracts and high risk | Cost and labelling scale |
+| Shared core plus tenant packs | Most platforms | Two things to maintain |
+
+<Revisit>
+
+Revisit anonymisation when new columns are added or outside data could be joined to yours.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Re-identification" detect="Compute k on quasi-identifiers before release." mitigate="Generalise, suppress or synthesise.">
+
+A postcode and birth year point to exactly one person.
+
+</Failure>
+
+<Failure name="Erasure misses copies" detect="Run a mock request end to end." mitigate="Lineage and a subject index across versions and tools.">
+
+The record is deleted from the set and lives on in an export.
+
+</Failure>
+
+<Failure attack name="Cross-tenant exposure" detect="Test access with other tenants' roles." mitigate="Separate storage, RBAC and audited access.">
+
+A labeller for one bank opens another's documents.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

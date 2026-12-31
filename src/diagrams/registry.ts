@@ -1,4 +1,5 @@
 // Every diagram and widget, addressed by id. Content refers to these ids only.
+import { drillFlows } from './specs/drills';
 import { ragFlows } from './specs/rag';
 import type { DiagramEntry, DiagramSpec } from './types';
 
@@ -12,4 +13,5 @@ const flows = (specs: DiagramSpec[]) =>
 
 export const registry: Record<string, DiagramEntry> = {
   ...flows(ragFlows),
+  ...flows(drillFlows),
 };

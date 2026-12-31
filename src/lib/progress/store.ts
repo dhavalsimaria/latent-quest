@@ -1,6 +1,7 @@
 import { persistentAtom, setPersistentEngine } from '@nanostores/persistent';
 import { atom } from 'nanostores';
 import { loadStored } from '../safe/progress';
+import { apply, type Reward } from './apply';
 import { emptyState, type Catalogue, type ProgressEvent, type ProgressState } from './types';
 
 export const PROGRESS_KEY = 'lq:progress:v1';
@@ -96,12 +97,18 @@ export function corruptBlob(): string | null {
 export const localDay = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export function record(id: string, extra: Pick<ProgressEvent, 'ok' | 'score'> = {}): void {
-  const state = $progress.get();
-  if (state.events.some((e) => e.id === id)) return;
+/** The rewards of the latest action, for the on-screen acknowledgement. */
+export const $rewards = atom<{ seq: number; eventId: string; rewards: Reward[] }>({
+  seq: 0,
+  eventId: '',
+  rewards: [],
+});
+
+export function record(id: string, extra: Pick<ProgressEvent, 'ok' | 'score'> = {}): Reward[] {
   const now = new Date();
-  $progress.set({
-    v: 1,
-    events: [...state.events, { id, t: now.getTime(), d: localDay(now), ...extra }],
-  });
+  const event = { id, t: now.getTime(), d: localDay(now), ...extra };
+  const { state, rewards } = apply($progress.get(), event, catalogue());
+  if (state !== $progress.get()) $progress.set(state);
+  if (rewards.length) $rewards.set({ seq: $rewards.get().seq + 1, eventId: id, rewards });
+  return rewards;
 }

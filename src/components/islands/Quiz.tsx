@@ -14,9 +14,16 @@ export default function Quiz({
   const right = questions.filter((q) => picked[q.id] === q.correctIndex).length;
   const complete = questions.every((q) => picked[q.id] !== undefined);
 
+  const [earned, setEarned] = useState(0);
+
   const submit = () => {
     setMarked(true);
-    if (right >= PASS_MARK) record(`quiz:${moduleKey}:pass`);
+    const ids = [
+      ...questions.map((q) => ({ id: q.id, ok: picked[q.id] === q.correctIndex })),
+    ].flatMap(({ id, ok }) => record(`quiz:${moduleKey}:${id}`, { ok }));
+    if (right >= PASS_MARK) ids.push(...record(`quiz:${moduleKey}:pass`));
+    if (right === questions.length) ids.push(...record(`quiz:${moduleKey}:perfect`));
+    setEarned(ids.reduce((n, r) => n + (r.type === 'xp' ? r.amount : 0), 0));
   };
 
   return (
@@ -63,6 +70,11 @@ export default function Quiz({
             <span className="verdict" data-ok={right >= PASS_MARK}>
               {right >= PASS_MARK ? 'passed' : 'not yet'}
             </span>
+          </p>
+          <p className="mono">
+            {earned > 0
+              ? `+${earned} XP from this attempt`
+              : 'No new XP: first answers were already counted.'}
           </p>
           <button
             type="button"

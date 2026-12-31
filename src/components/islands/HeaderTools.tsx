@@ -1,4 +1,5 @@
 import CommandPalette from './CommandPalette';
+import HeaderStatus from './HeaderStatus';
 
 export default function HeaderTools() {
   const toggle = () => {
@@ -12,6 +13,7 @@ export default function HeaderTools() {
   };
   return (
     <>
+      <HeaderStatus />
       <CommandPalette />
       <button type="button" className="tool" onClick={toggle}>
         Light / dark

@@ -1,4 +1,5 @@
 ---
+import Dashboard from '../components/islands/Dashboard';
 import TopicProgress from '../components/islands/TopicProgress';
 import { site } from '../config/site';
 import { laterTopics, topics } from '../config/topics';
@@ -40,6 +41,7 @@ const widgets = all.reduce((n, m) => n + m.data.diagrams.length, 0);
         </div>
       </dl>
     </header>
+    <Dashboard client:load start={moduleHref(all[0]!)} />
     <section aria-labelledby="sets-h">
       <h2 id="sets-h">Drawing sets</h2>
       <div class="sets">

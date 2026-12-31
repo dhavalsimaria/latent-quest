@@ -1,0 +1,21 @@
+---
+import Profile from '../components/islands/Profile';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+  title="Profile and seals"
+  description="Your rank, seals and history, stored only in this browser."
+>
+  <div class="wrap">
+    <header class="lesson-head">
+      <p class="label">Profile</p>
+      <h1>Your record</h1>
+    </header>
+    <Profile client:only="react">
+      <p slot="fallback" class="plate">
+        Your record needs JavaScript and local storage.
+      </p>
+    </Profile>
+  </div>
+</Layout>

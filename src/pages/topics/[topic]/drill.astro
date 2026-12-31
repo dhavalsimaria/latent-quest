@@ -1,0 +1,28 @@
+---
+import DrillRoom from '../../../components/islands/DrillRoom';
+import { drills } from '../../../config/drills';
+import { topics } from '../../../config/topics';
+import Layout from '../../../layouts/Layout.astro';
+import { TOPIC_IDS, type TopicId } from '../../../lib/progress/types';
+
+export function getStaticPaths() {
+  return TOPIC_IDS.map((topic) => ({ params: { topic } }));
+}
+const topic = Astro.params.topic as TopicId;
+const drill = drills[topic];
+---
+
+<Layout title={`Boss drill: ${topics[topic].short}`} description={drill.title}>
+  <div class="wrap narrow">
+    <header class="lesson-head">
+      <p class="label">Boss drill · {topics[topic].short}</p>
+      <h1>{drill.title}</h1>
+      <p class="lede">{drill.scenario}</p>
+    </header>
+    <DrillRoom client:only="react" topic={topic}>
+      <p slot="fallback" class="plate">
+        The timed drill needs JavaScript.
+      </p>
+    </DrillRoom>
+  </div>
+</Layout>

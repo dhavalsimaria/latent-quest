@@ -29,10 +29,12 @@ to the worked numbers of BRIEF 5 and reproduces them.
 - **FR-003** Full forms on first use; glossary entries; spoken formula names; one letter, one meaning.
 - **FR-004** No invented statistics or quotes; fast-changing facts carry "as of" months.
 - **FR-005** Printable formula sheet.
+- **FR-006** Every interview model answer can be said aloud in about 60 to 90 seconds (BRIEF 4).
 
 ## Success Criteria
 - **SC-001** `content:check` exits 0 with total 37.
 - **SC-002** Unit tests reproduce every worked example of BRIEF 5.
+- **SC-004** No interview answer falls outside the spoken-length band of the clarification below.
 - **SC-003** Axe: no serious or critical violations on any page type, both themes.
 
 ## Clarifications
@@ -44,3 +46,6 @@ to the worked numbers of BRIEF 5 and reproduces them.
   illustrative; BRIEF 4 forbids invented statistics presented as fact.
 - Q: Is a sheet like the trace waterfall or trifecta a widget? → A: Yes where it needs custom
   drawing; it then follows the widget explored rule (two inputs and a preset).
+- Q (`/speckit-clarify`): How is "about 60-90 seconds" measured? → A: By word count at a spoken pace
+  of roughly 150 words a minute: every model answer has 150 to 220 words. Answers were about 106
+  words (about 45 seconds), so all 186 are lengthened with more substance, not padding.

@@ -6,3 +6,9 @@
 - [x] CHK004 The rule for invented statistics is stated. [Clarifications]
 - [x] CHK005 Volatile facts are identifiable for later review. [FR-004]
 - [x] CHK006 Widget limit behaviour is specified. [Edge cases]
+
+## Interview answers (added by `/speckit-checklist`, left for the reviewer)
+
+- [ ] CHK007 Is "about 60-90 seconds" quantified so that it can be checked? [Clarity, Spec FR-006]
+- [ ] CHK008 Is the assumed speaking pace stated as an assumption? [Assumption, Spec Clarifications]
+- [ ] CHK009 Are accuracy rules stated to apply to lengthened answers? [Consistency, Spec FR-004]

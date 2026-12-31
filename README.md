@@ -54,6 +54,7 @@ node scripts/csp.mjs --write
    `<InterviewQA />`, `<Checkpoint />`.
 3. Write the full form of an abbreviation at first use.
 4. Put fast-changing claims in `volatileFacts` with an `asOf` month.
+   Write each interview answer in 150 to 220 words, about 60 to 90 seconds spoken.
 5. Run `npm run content:check` and `npm run slop:check`.
 
 Progress is stored against module order, diagram id and quiz id. Renumbering or renaming any of

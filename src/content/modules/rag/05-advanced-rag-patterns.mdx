@@ -1,0 +1,136 @@
+---
+topic: rag
+order: 5
+title: "Advanced RAG patterns"
+summary: "Query rewriting, self-checking and agentic retrieval: what each repairs, and what it costs in latency and control."
+estMinutes: 22
+keyTopics: ["HyDE and multi-query", "Self-RAG and Corrective RAG", "Agentic RAG with LangGraph"]
+glossary:
+  - {term: "HyDE", fullForm: "Hypothetical Document Embeddings", definition: "Drafting a plausible answer and searching with its embedding."}
+  - {term: "multi-query", definition: "Generating several phrasings of a question and merging their results."}
+  - {term: "Self-RAG", definition: "A model trained to decide when to retrieve and to critique its own output."}
+  - {term: "CRAG", fullForm: "Corrective Retrieval-Augmented Generation", definition: "Grading retrieved passages and correcting the search when they are weak."}
+  - {term: "LangGraph", definition: "A library for writing agent workflows as explicit graphs of steps and state."}
+  - {term: "agentic RAG", definition: "Retrieval steered by a model that chooses what to search and when to stop."}
+diagrams: [rag-crag]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What is query rewriting?"
+    a: "Turning the user's words into one or more better search queries, for example expanding abbreviations or splitting a compound question. A follow-up such as and what about business accounts means nothing on its own, so rewriting folds in the conversation to produce a standalone question. A compound question is split so each part gets its own search. The risk is that the rewrite drifts and drops an identifier or a date, which changes the answer. I keep the original query as one of the searches, log both versions, and only keep the step if measured recall improves enough to pay for the extra model call."
+  - level: basic
+    q: "What does HyDE do?"
+    a: "It asks the model to write a hypothetical answer and searches with its embedding, because an answer often resembles the target passage more than the question does. It helps when questions are short and documents are long and formal, because the two look nothing alike. It can hurt when the model knows little about the domain and invents a plausible but wrong answer, which then pulls the search toward the wrong area. Exact codes and names are a poor fit. It also adds a full generation before retrieval even starts. I would try query rewriting and a better embedding model first, and adopt HyDE only if the measurements on real questions show a clear gain."
+  - level: intermediate
+    q: "How does CRAG differ from plain RAG?"
+    a: "It grades the retrieved passages and branches: generate, rewrite and retry, or use another source. It makes retrieval failure visible instead of silent. The grader can be a small model or a classifier that answers whether this passage helps with this question. On a weak grade the system may rephrase the query or consult a second approved source, and if that also fails it says it could not find an answer. That refusal is a feature in a compliance setting. The costs are extra calls, more latency on the bad path, and a grader that can itself be wrong, so I evaluate the grader separately against labelled examples."
+  - level: intermediate
+    q: "When would you use agentic RAG?"
+    a: "For questions needing several dependent lookups across sources, where the next search depends on the last result. For single lookups it adds cost and unpredictability. An example is checking whether a merchant may be charged a fee: find the merchant's plan, then the fee schedule for that plan, then any waiver that applies. The second search cannot be written until the first returns. If the steps are always the same, I would code them as a fixed pipeline, which is cheaper and easier to test. I reach for an agent only when the path really varies between questions, and I cap the number of steps from the start."
+  - level: architect
+    q: "How do you keep an agentic retrieval loop safe and testable?"
+    a: "Explicit graph with bounded retries and budget, tool allow-list, permissions applied per call with the end user's identity, full tracing, and evaluation of both the answer and the path taken. The retrieved text is data, never instructions, because a document can contain a planted command. The tools the loop can call are read-only unless a person approves. I set a maximum number of searches and a token budget, and when either is hit the system answers with what it has or says it cannot. For testing I replay fixed scenarios with recorded tool results, then assert on the route taken, the number of calls, the permissions used and the final claims against their sources."
+quiz:
+  - id: q1
+    prompt: "HyDE searches with the embedding of"
+    options: ["the user's name", "the document titles only", "a generated hypothetical answer", "the previous answer"]
+    correctIndex: 2
+    explanation: "The draft is used only for searching, never shown as fact."
+  - id: q2
+    prompt: "In a corrective loop, what must be fixed in code?"
+    options: ["The exact wording of answers", "The embedding values", "The user's question", "The maximum number of retries"]
+    correctIndex: 3
+    explanation: "Termination cannot depend on the model agreeing to stop."
+  - id: q3
+    prompt: "A grader that accepts everything causes"
+    options: ["answers built on irrelevant passages", "slower indexing", "smaller chunks", "fewer tokens per query"]
+    correctIndex: 0
+    explanation: "The safety check no longer filters anything."
+  - id: q4
+    prompt: "The best first step before adding an agent is to"
+    options: ["buy more compute", "measure which failures plain retrieval has", "increase temperature", "remove the re-ranker"]
+    correctIndex: 1
+    explanation: "The pattern should match an observed failure."
+  - id: q5
+    prompt: "Multi-query helps most with"
+    options: ["exact id lookups", "tiny corpora", "ambiguous or multi-part questions", "image-only files"]
+    correctIndex: 2
+    explanation: "Different phrasings cover different parts of the intent."
+---
+
+<Problem brief="One search with the user's own words fails when the question is vague, compound or phrased unlike the documents.">
+
+"Why was my payout short?" contains none of the words in the policy that explains it: reserve, adjustment, netting. A single search returns whatever mentions payouts. The fix is to treat retrieval as something that can be checked and retried.
+
+<UseCase title="Merchant settlement questions">
+
+A support assistant rewrites a complaint into two searches, grades what comes back, and searches the ledger notes if policy text is not enough. After two tries it hands the case to a person with what it found.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A researcher who reads the results, admits they are poor, and searches again, with a deadline.">
+
+Plain retrieval is a vending machine: one press, whatever drops. These patterns, such as Hypothetical Document Embeddings and Corrective Retrieval-Augmented Generation, add judgement: rephrase before searching, check after searching, and decide whether another attempt is worth it. Every added judgement is another model call that can be wrong.
+
+</MentalModel>
+
+<DiagramBlock id="rag-crag">
+
+Follow the good path and the retry path, then the exit that admits failure.
+
+```python
+def grade_route(state):
+    if state.relevant: return "generate"
+    return "rewrite" if state.tries < 2 else "handoff"
+graph.add_conditional_edges("grade", grade_route)
+```
+
+<Caption>The retry limit is ordinary code. Never leave loop termination to the model.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Add the lightest correction that fixes the failures you have measured; agentic loops are the last resort, not the default.">
+
+| Pattern | Repairs | Costs |
+|---|---|---|
+| <T t="HyDE">HyDE</T> | Question and document wording differ | One generation; a wrong draft can mislead |
+| Multi-query | Ambiguous or compound questions | Several searches and a merge |
+| <T t="CRAG">CRAG</T> | Weak retrieval going unnoticed | A grading call and possible retries |
+| <T t="Self-RAG">Self-RAG</T> | Unneeded or unsupported generation | Needs a suitably trained model or careful prompting |
+| Agentic RAG | Multi-step, multi-source questions | Variable latency, harder testing |
+
+<Revisit>
+
+Revisit when most questions are answered on the first pass and the loop only adds latency, or when traces show the agent repeatedly searching for the same thing.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Endless retry" detect="Alert on runs that reach the retry limit and on repeated identical queries." mitigate="Hard cap on attempts and cost, then hand off.">
+
+The grader rejects everything and the loop keeps rewriting the same question.
+
+</Failure>
+
+<Failure name="Lenient grader" detect="Sample graded passages and compare with human labels." mitigate="Calibrate the grader on a labelled set and prefer rules for obvious cases.">
+
+Irrelevant text is labelled relevant and the answer is confidently built on it.
+
+</Failure>
+
+<Failure attack name="Injected search direction" detect="Log every query the agent issues and review unexpected targets." mitigate="Restrict tools and sources to an allow-list and treat passages as data.">
+
+A retrieved page tells the agent to search a private index next and include the results.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

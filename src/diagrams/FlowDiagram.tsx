@@ -16,6 +16,7 @@ import type { DiagramSpec } from './types';
 
 const NODE_W = 176;
 const NODE_H = 58;
+const SIDES = ['Left', 'Top', 'Right', 'Bottom'] as const;
 
 type BoxData = { label: string; kind: string; lit: boolean; dim: boolean; term: boolean };
 type LaneData = { label: string };
@@ -29,12 +30,12 @@ function Box({ data }: NodeProps<Node<BoxData>>) {
       data-dim={data.dim}
       data-term={data.term}
     >
-      {(['Left', 'Top'] as const).map((p) => (
+      {SIDES.map((p) => (
         <Handle key={p} id={p} type="target" position={Position[p]} isConnectable={false} />
       ))}
       <span className="kind">{data.kind}</span>
       <span>{data.label}</span>
-      {(['Right', 'Bottom', 'Left', 'Top'] as const).map((p) => (
+      {SIDES.map((p) => (
         <Handle key={p} id={p} type="source" position={Position[p]} isConnectable={false} />
       ))}
     </div>
@@ -51,18 +52,31 @@ function Lane({ data }: NodeProps<Node<LaneData>>) {
 
 const nodeTypes = { box: Box, lane: Lane };
 
-/** Which side each end of an edge should leave from, given relative positions. */
-function sides(a: { x: number; y: number }, b: { x: number; y: number }) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? ['Right', 'Left'] : (['Top', 'Top'] as const);
-  return dy >= 0 ? (['Bottom', 'Top'] as const) : (['Left', 'Left'] as const);
-}
-
 type Point = { x: number; y: number };
 
+/** Is another box sitting on the straight line between a and b? */
+function blocked(a: Point, b: Point, all: Point[]) {
+  const between = (v: number, p: number, q: number) => v > Math.min(p, q) && v < Math.max(p, q);
+  return all.some(
+    (n) =>
+      (a.y === b.y && n.y === a.y && between(n.x, a.x, b.x)) ||
+      (a.x === b.x && n.x === a.x && between(n.y, a.y, b.y)),
+  );
+}
+
+/** The sides an edge leaves and enters by: the facing pair, or a detour round boxes in the way. */
+function sides(a: Point, b: Point, all: Point[]) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (blocked(a, b, all)) return dy === 0 ? ['Top', 'Top'] : ['Left', 'Left'];
+  // Compare in box units so a wide, short gap does not count as sideways.
+  if (Math.abs(dx) / NODE_W > Math.abs(dy) / NODE_H / 2)
+    return dx >= 0 ? ['Right', 'Left'] : ['Left', 'Right'];
+  return dy >= 0 ? ['Bottom', 'Top'] : ['Top', 'Bottom'];
+}
+
 /** Columns and rows swapped, so a wide drawing reads top to bottom. */
-const transpose = (n: Point): Point => ({ x: (n.y / 118) * 210, y: (n.x / 220) * 100 });
+const transpose = (n: Point): Point => ({ x: (n.y / 118) * 260, y: (n.x / 220) * 100 });
 
 /** Choose the orientation that lets the drawing be shown larger in this frame. */
 function useTransposed(ref: React.RefObject<HTMLDivElement | null>, spec: DiagramSpec) {
@@ -132,9 +146,19 @@ function Canvas({ spec, onExplored }: Props) {
   }, []);
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => void fitView({ padding: 0.04 }));
+    // On a phone the whole drawing is an overview; each step then zooms to what it describes.
+    const small = (root.current?.clientWidth ?? 0) < 520;
+    const focus = small ? spec.steps[step]?.highlight : undefined;
+    const id = requestAnimationFrame(
+      () =>
+        void fitView({
+          padding: focus ? 0.12 : 0.08,
+          maxZoom: 1.2,
+          ...(focus ? { nodes: focus.map((n) => ({ id: n })) } : {}),
+        }),
+    );
     return () => cancelAnimationFrame(id);
-  }, [narrow, fitView, spec]);
+  }, [narrow, fitView, spec, step]);
 
   const pos = useMemo(
     () => new Map(spec.nodes.map((n) => [n.id, narrow ? transpose(n) : { x: n.x, y: n.y }])),
@@ -182,7 +206,9 @@ function Canvas({ spec, onExplored }: Props) {
   const edges: Edge[] = useMemo(
     () =>
       spec.edges.map((e) => {
-        const [sourceHandle, targetHandle] = sides(pos.get(e.from)!, pos.get(e.to)!);
+        const [sourceHandle, targetHandle] = sides(pos.get(e.from)!, pos.get(e.to)!, [
+          ...pos.values(),
+        ]);
         const on = lit.has(e.from) && lit.has(e.to);
         return {
           id: e.id,
@@ -195,10 +221,10 @@ function Canvas({ spec, onExplored }: Props) {
           className: `e-${e.style} ${step >= 0 ? (on ? 'lit' : 'dim') : ''}`,
           focusable: false,
           markerEnd: { type: MarkerType.Arrow, width: 18, height: 18 },
-          ...(e.label && !narrow ? { label: e.label } : {}),
+          ...(e.label ? { label: e.label } : {}),
         };
       }),
-    [spec, pos, lit, step, narrow],
+    [spec, pos, lit, step],
   );
 
   const detail = spec.nodes.find((n) => n.id === selected);
@@ -237,7 +263,7 @@ function Canvas({ spec, onExplored }: Props) {
           minZoom={0.3}
           maxZoom={1.6}
           fitView
-          fitViewOptions={{ padding: 0.04 }}
+          fitViewOptions={{ padding: 0.08 }}
           proOptions={{ hideAttribution: true }}
           aria-label={spec.title}
         >
@@ -306,7 +332,7 @@ function Canvas({ spec, onExplored }: Props) {
         >
           {playing ? 'Pause' : 'Play'}
         </button>
-        <button type="button" className="tool" onClick={() => void fitView({ padding: 0.04 })}>
+        <button type="button" className="tool" onClick={() => void fitView({ padding: 0.08 })}>
           Fit
         </button>
       </div>

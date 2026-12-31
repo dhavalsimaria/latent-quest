@@ -1,0 +1,133 @@
+---
+topic: rag
+order: 12
+title: "System design drill"
+summary: "Answer a full design question under time pressure: requirements first, then data, retrieval, safety, evaluation and cost."
+estMinutes: 25
+keyTopics: ["Requirements and constraints", "Reference architecture", "Defending trade-offs"]
+glossary:
+  - {term: "ACL", fullForm: "Access Control List", definition: "The list of who may read a document."}
+  - {term: "SLA", fullForm: "Service Level Agreement", definition: "A promised level of availability or speed."}
+  - {term: "non-functional requirement", definition: "A requirement about how the system behaves: latency, security, cost, audit."}
+  - {term: "reference architecture", definition: "A worked design you can adapt rather than copy."}
+diagrams: [rag-reference]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What are the first questions you ask?"
+    a: "Who asks, what they ask, what a wrong answer costs, what data exists and who may see it, expected load and latency, and where data must stay. I ask for three or four example questions with the answer they would expect, because that shows more than any description. I ask what people do today and how long it takes, which tells me what good enough means. I ask who owns the documents and how often they change. Then I state my assumptions aloud and write down the numbers I will design to, so the interviewer can correct them. Spending a few minutes here stops me designing an impressive system for the wrong problem."
+  - level: intermediate
+    q: "What would you leave out of version one?"
+    a: "Agentic loops, graph retrieval and fine-tuning, unless a requirement needs them. I would include permissions, citations, logging and an evaluation set. I would also leave out multiple languages, images and write actions unless they are central. The first version should answer a narrow set of questions well, show its sources and say when it does not know. That gives real questions and failures, which decide what to add next. I name each deferred item together with the signal that would bring it back, for example a graph if users keep asking how entities connect. It shows that I am cutting on purpose and have not forgotten."
+  - level: intermediate
+    q: "How do you estimate scale?"
+    a: "Documents times chunks per document for index size; queries per second at peak times tokens per query for model throughput and cost. I make round assumptions and say them. A hundred thousand documents at twenty chunks each is two million vectors; with vectors of one thousand numbers at four bytes each, that is about eight gigabytes before index overhead. A thousand users asking twenty questions a day is under one query a second on average, with peaks several times higher. At a few thousand input tokens per query I can multiply by the provider's price. The point is to find which number dominates."
+  - level: architect
+    q: "The regulator asks you to prove an answer given six months ago. Can your design?"
+    a: "Only if the log keeps question, identity, document versions, model and prompt versions and answer, and old document versions are retained under the same access rules. It also needs the old index behaviour or at least the retrieved passage text, since re-running today's search proves nothing about that day. I would not promise to regenerate the identical words, because model output can vary and models get retired. What I can show is what was asked, what evidence was supplied and what was returned. If the log is missing any of these, I say so, and treat adding it as a release requirement rather than a later improvement."
+  - level: architect
+    q: "How do you roll the system out safely?"
+    a: "Shadow mode, then a small group with feedback, then wider release behind a gate, with a kill switch and a manual fallback. In shadow mode the system answers real questions but nobody acts on the output, and experts score a sample against what actually happened. The first users are volunteers who know the subject well enough to spot mistakes. Each stage has entry criteria agreed beforehand, such as faithfulness on the golden set and no permission failures. The kill switch is tested before launch, and the manual process stays staffed until the numbers justify changing that. I expand by team or document area, so a problem stays contained."
+quiz:
+  - id: q1
+    prompt: "The first step in a design question is to"
+    options: ["choose a vector database", "pick a model", "draw the cache", "clarify users, constraints and cost of error"]
+    correctIndex: 3
+    explanation: "The requirements decide every later choice."
+  - id: q2
+    prompt: "Which belongs on the main path, not an appendix?"
+    options: ["Permission filtering", "The logo", "The choice of editor", "Team lunch plans"]
+    correctIndex: 0
+    explanation: "A leak invalidates the whole design."
+  - id: q3
+    prompt: "To justify adding an agentic loop you should show"
+    options: ["that it is popular", "questions the fixed pipeline fails on", "that it has more boxes", "that latency improves by default"]
+    correctIndex: 1
+    explanation: "Complexity needs evidence."
+  - id: q4
+    prompt: "A rough index size estimate is"
+    options: ["users times tokens", "queries times latency", "documents times chunks per document", "models times prompts"]
+    correctIndex: 2
+    explanation: "Each chunk becomes a vector."
+  - id: q5
+    prompt: "A good closing move is to"
+    options: ["claim there are no trade-offs", "add more components", "avoid cost", "name your riskiest assumption"]
+    correctIndex: 3
+    explanation: "It shows judgement and invites the right follow-up."
+---
+
+<Problem brief="In a design interview the weak answer starts drawing a vector database. The strong one starts by asking who the users are and what a wrong answer costs.">
+
+"Design a RAG system for compliance questions across business units" leaves out almost everything that decides the design. Nothing in it gives the Service Level Agreement (<T t="SLA">SLA</T>) or the Access Control List (<T t="ACL">ACL</T>) rules. Your first job is to find them out, state assumptions aloud and keep them visible.
+
+<UseCase title="Compliance copilot">
+
+Analysts in several units ask about internal policies and regulations. Answers must cite paragraphs, respect access groups, stay in region and be replayable for audit.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A building plan: purpose and load first, then structure, then wiring, then what happens in a fire.">
+
+Keep two lanes in mind, ingestion and query, and ask of every box: what fails, who can attack it, how would I know, and what does it cost.
+
+</MentalModel>
+
+<DiagramBlock id="rag-reference">
+
+Walk the <T t="reference architecture">reference architecture</T>, then close the page and draw your own.
+
+```python
+1. Users, questions, cost of error   5. Retrieval and generation
+2. Data, owners, permissions         6. Safety and audit
+3. Scale, latency, residency         7. Evaluation and release
+4. Ingestion                         8. Cost, failure, rollout
+```
+
+<Caption>A thirty-minute order of attack. Spend the first five minutes on the first three lines.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="State the simplest design that meets the requirements, then say what evidence would make you add each extra stage.">
+
+| Decision | Default | Change when |
+|---|---|---|
+| Retrieval | Hybrid with re-ranking | Corpus is tiny and stable |
+| Orchestration | Fixed pipeline | Questions need several dependent searches |
+| Store | What the team already runs | Scale or filtering fails a load test |
+| Model | Managed, in region | Residency forbids external endpoints |
+
+<Revisit>
+
+Revisit your design aloud at the end: name the assumption most likely to be wrong and what you would change if it were.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Solutioning before requirements" detect="Notice if you named a product in the first two minutes." mitigate="Ask about users, error cost, permissions and scale first.">
+
+The design is detailed and answers a different question.
+
+</Failure>
+
+<Failure name="No evaluation story" detect="Check whether you said how you would know it works." mitigate="Name the golden set, metrics and release gate.">
+
+The interviewer asks how you would ship a change and there is no answer.
+
+</Failure>
+
+<Failure attack name="Security as an afterthought" detect="Check where permissions appear in your drawing." mitigate="Put identity, ACL filtering, injection and audit on the main path.">
+
+The architecture leaks across units and you discover it when asked.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

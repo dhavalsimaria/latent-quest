@@ -1,0 +1,149 @@
+---
+topic: multi-agent
+order: 6
+title: "Planning, reasoning and reliability"
+summary: "How agents plan, and the engineering that keeps a chain of fallible steps from failing as a whole."
+estMinutes: 24
+keyTopics: ["ReAct, plan-and-execute and reflection", "Retries, circuit breakers, idempotency and sagas", "Human in the loop"]
+glossary:
+  - {term: "ReAct", fullForm: "Reasoning and Acting", definition: "Alternating a short piece of reasoning with an action and its observation."}
+  - {term: "circuit breaker", definition: "A switch that stops calling a failing dependency for a while."}
+  - {term: "saga", definition: "A sequence of steps where each has a compensating action if a later one fails."}
+  - {term: "HITL", fullForm: "Human in the Loop", definition: "A person approves or corrects at defined points."}
+  - {term: "reflection", definition: "The model reviewing its own output before finishing."}
+diagrams: [ma-compounding]
+hasFormulae: true
+formulae:
+  - id: compounding
+    latex: "P=p^n"
+    display: "P = pⁿ"
+    spoken: "P equals p to the power n"
+    plainWords: "Success of a chain is each step's success multiplied together."
+    worked: "0.95 to the power 10 is about 0.599."
+    variables:
+      - {symbol: "P", spoken: "capital P", meaning: "end-to-end success probability", example: "0.599"}
+      - {symbol: "p", spoken: "p", meaning: "success probability of one step", example: "0.95"}
+      - {symbol: "n", spoken: "n", meaning: "number of independent steps", example: "10"}
+interviewQA:
+  - level: basic
+    q: "What is ReAct?"
+    a: "A loop of reasoning, action and observation that lets the next step use what was just learned. The model writes a brief thought about what to do, calls a tool, reads the result and repeats. It adapts well when you cannot plan everything, such as tracing why a settlement failed. Its weaknesses are wandering, repeating itself and spending tokens on narration. An alternative is to plan all steps first and then execute, which is easier to review and approve but slower to react to surprises. Either way I cap steps, detect repeated actions and treat the written reasoning as a clue, not proof."
+  - level: basic
+    q: "What is idempotency?"
+    a: "Repeating a request has the same effect as doing it once. It matters because retries are unavoidable: a request can succeed while the reply is lost, and the caller cannot tell. For a payment that means charging twice. The usual fix is for the caller to send a unique key with the request; the server stores the key with the outcome and returns the same outcome for any repeat. The key must come from the business operation, not be regenerated on each attempt, and it must be checked atomically with the action."
+  - level: intermediate
+    q: "Why do long agent chains fail?"
+    a: "Per-step errors compound. With independent failures the success rate is the product of each step's rate. Ninety-five percent per step sounds fine, but over ten steps it gives about sixty percent, and over twenty about thirty-six. Real errors are not fully independent, so treat the product as a warning rather than a forecast. The remedies are fewer steps, deterministic code for the parts that need no judgement, checks after important steps that allow a targeted retry, and a route to a person. A check only helps if it can tell right from wrong more reliably than the step it guards."
+  - level: intermediate
+    q: "What is a saga?"
+    a: "A workflow of local steps, each with a compensating action, used where one transaction cannot span systems. Booking a transfer might reserve funds, record the instruction and notify a partner, each in a different system. If the last step fails, you cannot roll back a committed database from outside, so you run compensations: release the reservation and record the cancellation. Compensation is a new action, not time travel, so a sent message can only be followed by a correction. Each compensation must be idempotent and retried until it succeeds, with an alert and a person for the cases that do not."
+  - level: architect
+    q: "Make a payment agent reliable."
+    a: "Deterministic workflow for money movement, model only for classification and drafting, idempotency keys, limits, approvals above thresholds, sagas, circuit breakers and reconciliation. The test I apply is that no single model mistake can move money wrongly. The model proposes a structured instruction, and code checks payee, amount, currency, duplicates and limits against records. A person approves above a threshold or for new payees. Each external call has a timeout and a key, and an unknown outcome is resolved by querying the bank before retrying. A circuit breaker stops calls to a failing dependency. A daily reconciliation compares what we think happened with what the bank says."
+quiz:
+  - id: q1
+    prompt: "With 0.9 success per step and 2 independent steps, end-to-end success is"
+    options: ["0.90", "0.81", "0.95", "0.99"]
+    correctIndex: 1
+    explanation: "Multiply the step probabilities."
+  - id: q2
+    prompt: "A circuit breaker"
+    options: ["encrypts traffic", "adds more agents", "stops calls to a failing service for a time", "raises retries forever"]
+    correctIndex: 2
+    explanation: "It gives the dependency room to recover."
+  - id: q3
+    prompt: "After money is sent and a later step fails you should"
+    options: ["resend the money", "ignore it", "delete the logs", "compensate or retry the later step without resending"]
+    correctIndex: 3
+    explanation: "The completed side effect must not repeat."
+  - id: q4
+    prompt: "An approval screen should show"
+    options: ["the actual action and arguments", "only the model's prose", "the token count", "nothing but a button"]
+    correctIndex: 0
+    explanation: "People can only judge what they see."
+  - id: q5
+    prompt: "Retrying helps with"
+    options: ["invalid arguments", "transient errors", "missing permissions", "wrong business rules"]
+    correctIndex: 1
+    explanation: "A deterministic error fails the same way again."
+---
+
+<Problem brief="Steps that each work most of the time make a chain that often does not.">
+
+Ten steps at 95 percent each succeed together only about 60 percent of the time if failures are independent. A demo of three steps hides this completely.
+
+<UseCase title="Automated refund">
+
+The agent plans, checks eligibility, reserves funds and issues the refund. If notification fails after the money moved, a <T t="saga">saga</T> records it and retries the message rather than refunding again.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A relay race: every handover can drop the baton, so shorten the race or add checks.">
+
+You can raise the reliability of each step, reduce the number of steps, or check between steps so a failure is caught and retried. Planning helps with the second: decide the steps once, then execute. <T t="ReAct">ReAct</T> (Reasoning and Acting) instead decides one step at a time, and a Human in the Loop (<T t="HITL">HITL</T>) check catches what neither does.
+
+</MentalModel>
+
+<DiagramBlock id="ma-compounding">
+
+Set the per-step success and the number of steps and read the result.
+
+```python
+try:
+    pay(refund, key=case.id)          # idempotent
+    notify(customer)
+except NotifyError:
+    queue_retry(notify, customer)     # money is not sent again
+```
+
+<Caption>Decide what undoes each step before you run the first one.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Use code for control and checks wherever the path is known, and models for judgement.">
+
+| Technique | Wins when | Loses when |
+|---|---|---|
+| ReAct | Next step depends on results | Long runs drift |
+| Plan-and-execute | The path can be laid out first | Surprises invalidate the plan |
+| Reflection | Output can be checked | No signal to reflect on |
+| Retries | Transient faults | The error is deterministic |
+| HITL | Irreversible or high-risk actions | Volume makes approval a rubber stamp |
+
+<Revisit>
+
+Revisit approval points when reviewers approve nearly everything without reading: move the check or narrow it.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Retry storm" detect="Watch request rate to failing dependencies." mitigate="Backoff with jitter, retry budget and circuit breaker.">
+
+Every agent retries at once and the struggling service collapses.
+
+</Failure>
+
+<Failure name="Half-done transaction" detect="Reconcile actions against records." mitigate="Sagas with compensations and idempotent steps.">
+
+Funds are held and the run dies before releasing them.
+
+</Failure>
+
+<Failure attack name="Approval spoofing" detect="Show reviewers the real action and arguments, not the model's summary." mitigate="Render approvals from structured data generated by code.">
+
+The model describes a small refund while the tool call sends a large one.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

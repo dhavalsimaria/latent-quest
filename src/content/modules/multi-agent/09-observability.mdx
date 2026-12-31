@@ -1,0 +1,134 @@
+---
+topic: multi-agent
+order: 9
+title: "Observability"
+summary: "Tracing across agents, spotting loops and knowing what each task costs."
+estMinutes: 20
+keyTopics: ["Distributed tracing with LangSmith and OpenTelemetry", "Loop detection", "Cost attribution"]
+glossary:
+  - {term: "span", definition: "One timed step in a trace, with a parent."}
+  - {term: "distributed tracing", definition: "Following one request across services and agents with a shared trace id."}
+  - {term: "OpenTelemetry", definition: "An open standard for collecting traces, metrics and logs."}
+  - {term: "cost attribution", definition: "Assigning spend to the task, agent, tenant or feature that caused it."}
+  - {term: "loop detection", definition: "Noticing the same action repeating without progress."}
+diagrams: [ma-waterfall]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What is a span?"
+    a: "A named, timed step with attributes and a parent, part of a trace. One agent run produces spans for each model call, tool call and handover, nested under the step that caused them. That tree shows at a glance that a search ran six times or that two branches waited for a third. Useful attributes are model and prompt version, token counts, tool name, outcome and tenant. I am careful with content: prompts and results can contain personal data, so they are redacted or stored separately with tighter access, and retention is set deliberately."
+  - level: basic
+    q: "Why trace across agents?"
+    a: "To see order, parallelism, repetition, latency and cost for one request end to end. Without it, each service logs its own fragment, and an engineer cannot tell which calls belonged to the same request. The same identifier has to travel through queues and into other services, or the trace breaks exactly where things get interesting. It also supports evaluation, since a failed trace can become a test case, and cost control, since tokens can be summed per task. I sample to control volume but always keep errors, very expensive runs and anything that triggered a safety rule."
+  - level: intermediate
+    q: "How do you detect loops?"
+    a: "Count identical agent and action pairs, watch for no new information and enforce step and cost limits. A loop rarely looks like an exact repeat. Two agents may rephrase the same question back and forth, so I also compare normalised arguments and check whether the state changed since the last visit. The hard limits are what protect you: maximum steps, maximum handoffs and a token budget per task, enforced by the runtime rather than by asking the model. When a limit is hit, the run ends in a clear state, hands over to a person with what it has, and raises a flag for review."
+  - level: intermediate
+    q: "How do you attribute cost?"
+    a: "Record tokens and prices on each span with task and tenant tags, then aggregate. The averages hide the story, so I look at the spread and open the most expensive runs. Often a small share of tasks takes most of the money because of retries, loops or huge tool results. I also separate cached from uncached input tokens, since they are priced differently. Attribution by team or tenant lets owners see their own spend and supports budgets. The figure that matters to the business is cost per successfully completed task, which includes failed runs and human time on escalations."
+  - level: architect
+    q: "What alerts would you run for a multi-agent service?"
+    a: "Task failure and handoff rates, p95 duration, cost per task, loop flags, tool error rate, approval queue age and safety violations, each with an owner. I group them by what someone would do at three in the morning. A safety violation or unexpected write pages immediately and may trigger the kill switch. A rising tool error rate usually means a dependency is down. A growing approval queue is a staffing problem before it is a software one. Cost and loop flags are often reviewed daily. I track a scheduled set of test tasks too, since a quality drop can happen with every technical metric green. Alerts that are never acted on get removed."
+quiz:
+  - id: q1
+    prompt: "A waterfall view mainly shows"
+    options: ["model weights", "database schema", "timing and order of spans", "user interface colours"]
+    correctIndex: 2
+    explanation: "It lays steps out in time."
+  - id: q2
+    prompt: "The same agent repeating one action three times suggests"
+    options: ["good parallelism", "a cache hit", "a schema change", "a loop"]
+    correctIndex: 3
+    explanation: "Progress has stopped."
+  - id: q3
+    prompt: "To follow a request through a queue you must"
+    options: ["propagate trace context in the message", "restart the queue", "use one agent only", "log less"]
+    correctIndex: 0
+    explanation: "Otherwise the chain breaks."
+  - id: q4
+    prompt: "Cost attribution needs"
+    options: ["a bigger model", "tags on each call", "fewer logs", "a new framework"]
+    correctIndex: 1
+    explanation: "Spend must be linked to its cause."
+  - id: q5
+    prompt: "OpenTelemetry is"
+    options: ["a model provider", "a vector database", "an open telemetry standard", "an agent pattern"]
+    correctIndex: 2
+    explanation: "It defines how traces are produced and shipped."
+volatileFacts:
+  - {fact: "LangSmith features and OpenTelemetry's conventions for model calls are changing.", asOf: "2026-12"}
+---
+
+<Problem brief={"With several agents, \"it was slow and expensive\" could mean any of fifty calls."}>
+
+A case that usually takes twenty seconds takes four minutes. The logs show many model calls and no order. Without parent and child links you cannot see that one agent asked another the same thing six times.
+
+<UseCase title="Investigation platform">
+
+Every case has one trace id passed through queue, orchestrator, agents and tools. The dashboard shows cost per case and flags repeated spans.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A shared delivery tracking number that follows a parcel through every depot.">
+
+Give the request one identifier and every step a <T t="span">span</T> with its parent. The picture that results, a waterfall, shows what ran in parallel, what waited and what repeated.
+
+</MentalModel>
+
+<DiagramBlock id="ma-waterfall">
+
+Make the history agent return nothing useful and see the loop appear.
+
+```python
+with tracer.start_as_current_span("agent.history") as span:
+    span.set_attribute("case.id", case.id)
+    span.set_attribute("llm.tokens", usage.total)
+```
+
+<Caption>Attributes turn a trace into answers about cost and behaviour.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Use a standard trace format so tools can change; add agent-specific views where they speed diagnosis.">
+
+| Option | Wins when | Loses when |
+|---|---|---|
+| LangSmith | Agent-aware views and evaluation links | Data residency forbids the hosted form |
+| <T t="OpenTelemetry">OpenTelemetry</T> | One pipeline with existing services | You need model-specific views out of the box |
+| Both | Operations and agent debugging differ | Duplicate cost and upkeep |
+
+<Revisit>
+
+Revisit sampling when volume grows: keep all failures and expensive runs, sample the rest.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Broken trace" detect="Alert on spans without parents." mitigate="Propagate context through queues and tool calls.">
+
+The trace ends at the queue and the slow part is invisible.
+
+</Failure>
+
+<Failure name="Unattributed spend" detect="Compare the invoice with summed span costs." mitigate="Tag every call with task and tenant.">
+
+The bill doubles and nobody can say which feature did it.
+
+</Failure>
+
+<Failure attack name="Secrets in attributes" detect="Scan exported spans." mitigate="Redact at the instrumentation layer and restrict access.">
+
+A tool's authorisation header is recorded and visible to all engineers.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

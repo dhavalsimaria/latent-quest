@@ -1,0 +1,183 @@
+---
+topic: golden-dataset
+order: 8
+title: "Regression gates and the flywheel"
+summary: "Turning evaluation into a release decision: floors on lower bounds, paired comparisons and growing the suite."
+estMinutes: 30
+keyTopics: ["CI gates and Wilson floors", "Paired non-inferiority and MDE", "Repeat runs and the flywheel"]
+glossary:
+  - {term: "CI", fullForm: "Continuous Integration", definition: "Automatic checks on every change."}
+  - {term: "Wilson lower bound", definition: "The lowest pass rate still plausible for the sample, accurate even near 100 percent."}
+  - {term: "non-inferiority", definition: "Showing a new version is not worse than the old by more than a stated margin."}
+  - {term: "MDE", fullForm: "Minimum Detectable Effect", definition: "The smallest change a test can reliably see."}
+  - {term: "flywheel", definition: "A loop in which failures add cases that prevent repeats."}
+diagrams: [gd-flywheel, gd-wilson, gd-noninferiority]
+hasFormulae: true
+formulae:
+  - id: wilson
+    latex: "L=\\frac{\\hat p+\\frac{z^2}{2n}-z\\sqrt{\\frac{\\hat p(1-\\hat p)}{n}+\\frac{z^2}{4n^2}}}{1+\\frac{z^2}{n}}"
+    display: "L = (p̂ + z²/2n − z √(p̂(1−p̂)/n + z²/4n²)) / (1 + z²/n)"
+    spoken: "L equals p hat plus z squared over two n, minus z times the root of p hat times one minus p hat over n plus z squared over four n squared, all over one plus z squared over n"
+    plainWords: "The pass rate you can still defend given the sample."
+    worked: "130 of 139 with z = 1.96: about 88.2%."
+    variables:
+      - {symbol: "L", spoken: "capital L", meaning: "Wilson lower bound", example: "88.2%"}
+      - {symbol: "p̂", spoken: "p hat", meaning: "observed pass rate", example: "93.5%"}
+      - {symbol: "z", spoken: "z", meaning: "score for the chosen confidence", example: "1.96"}
+      - {symbol: "n", spoken: "n", meaning: "number of cases", example: "139"}
+  - id: paired-delta
+    latex: "\\Delta=\\frac{c-b}{n}"
+    display: "Δ = (c − b) / n"
+    spoken: "delta equals c minus b over n"
+    plainWords: "Net change in pass rate on the same cases."
+    worked: "c = 20, b = 12, n = 556: +1.44 points."
+    variables:
+      - {symbol: "Δ", spoken: "delta", meaning: "change in pass rate", example: "+1.44 points"}
+      - {symbol: "c", spoken: "c", meaning: "cases the new version fixed", example: "20"}
+      - {symbol: "b", spoken: "b", meaning: "cases the new version broke", example: "12"}
+      - {symbol: "n", spoken: "n", meaning: "number of cases", example: "139 or 556"}
+  - id: paired-se
+    latex: "SE=\\frac{\\sqrt{b+c-(c-b)^2/n}}{n}"
+    display: "SE = √(b + c − (c − b)²/n) / n"
+    spoken: "standard error equals the root of b plus c minus c minus b squared over n, all over n"
+    plainWords: "How uncertain that change is."
+    worked: "b = 12, c = 20, n = 556: about 1.02 points, so the one-sided lower bound is about −0.23."
+    variables:
+      - {symbol: "SE", spoken: "standard error", meaning: "uncertainty of delta", example: "1.02 points"}
+      - {symbol: "b", spoken: "b", meaning: "regressions", example: "12"}
+      - {symbol: "c", spoken: "c", meaning: "fixes", example: "20"}
+      - {symbol: "n", spoken: "n", meaning: "number of cases", example: "556"}
+interviewQA:
+  - level: basic
+    q: "What is a regression gate?"
+    a: "An automatic check that blocks a release when evaluation falls below agreed rules. It runs in continuous integration whenever a prompt, model, index or code path changes. The rules are written beforehand: zero failures on safety cases, a floor per critical slice and no meaningful drop against the current version. It reports which cases broke, so the author can act. It should be fast enough to be run, often with a small smoke set on every change and the full set before release. A gate that is regularly overridden is either wrong or ignored, and both need fixing."
+  - level: basic
+    q: "Why use a lower bound?"
+    a: "It accounts for sample size: a high rate on few cases does not pass. With 130 passes out of 139, the observed rate is 93.5 percent, but the Wilson lower bound at 95 percent confidence is about 88.2, so the case for a floor of ninety is not proven. The same rate on a much larger set would pass. This protects against a lucky small sample. It also means a small set can never pass a high floor, even with every case correct, so I check the sample size needed before promising a threshold to anyone."
+  - level: intermediate
+    q: "Explain paired non-inferiority."
+    a: "Run both on the same cases, count regressions b and fixes c, estimate the difference and require its lower bound to be above minus the margin. Cases both versions pass, or both fail, tell us nothing about the difference, so only the disagreements matter. With 556 cases, 12 regressions and 20 fixes, the difference is plus 1.44 points with a standard error near 1.02, giving a one-sided lower bound of about minus 0.23, which passes a one-point margin. The margin is the loss the business will tolerate, fixed beforehand. I still read the regressions individually, since an acceptable average may include one serious new failure."
+  - level: intermediate
+    q: "How handle non-deterministic outputs?"
+    a: "Run several times, grade each, gate on all-pass or a rate with an interval, and pin what can be pinned. First I ask whether the variation matters. If two phrasings are both correct, the grader should accept both. If the decision or a number changes between runs, that is a defect users will meet. For critical cases I require every one of several runs to pass. Elsewhere I gate on the rate, remembering that repeated runs of one case are not independent cases and do not shrink the interval much. Pinning model versions and lowering temperature reduce noise but rarely remove it."
+  - level: architect
+    q: "A release fails one gate by a hair and the business wants it. What do you say?"
+    a: "Show which cases broke, their impact and the uncertainty. Offer fixes, a limited rollout with monitoring, or a documented risk acceptance by the owner. Do not quietly move the margin. I also check whether the failure is real, by looking at the cases for label errors, and fix a wrong label openly through the normal review. If it is real, the question is who carries the harm. A safety or legal failure is not negotiable. For a small quality shortfall, a time-limited acceptance signed by the accountable owner, with monitoring and a rollback trigger, is a legitimate choice. It goes into the record with the date. My job is to make the risk clear, not to hide or decide it."
+quiz:
+  - id: q1
+    prompt: "130 of 139 gives a 95% Wilson lower bound of about"
+    options: ["93.5%", "90.0%", "88.2%", "95.0%"]
+    correctIndex: 2
+    explanation: "So a 90% floor fails."
+  - id: q2
+    prompt: "In a paired comparison, b counts"
+    options: ["cases both got right", "cases old got right and new got wrong", "cases new fixed", "all failures"]
+    correctIndex: 1
+    explanation: "They are regressions."
+  - id: q3
+    prompt: "With n = 556, b = 25, c = 15 at a 1-point margin the gate"
+    options: ["fails", "passes", "is undefined", "passes if rerun"]
+    correctIndex: 0
+    explanation: "The lower bound is about −3.67 points."
+  - id: q4
+    prompt: "A test that cannot detect changes smaller than 5 points has"
+    options: ["perfect power", "no uncertainty", "a zero margin", "an MDE of about 5 points"]
+    correctIndex: 3
+    explanation: "That is what minimum detectable effect means."
+  - id: q5
+    prompt: "Failures from production should"
+    options: ["be fixed and forgotten", "lower the floor", "join the suite as new cases", "remove slices"]
+    correctIndex: 2
+    explanation: "The flywheel prevents repeats."
+volatileFacts:
+  - {fact: "Gate thresholds are choices for your risk appetite; the examples here are illustrative.", asOf: "2026-12"}
+---
+
+<Problem brief={"\"94 percent against 93\" from a small set may be noise, in either direction."}>
+
+A candidate scores slightly higher overall. On the same cases it fixed twenty and broke twelve. Whether that is safe depends on how many cases there are and what you were prepared to lose.
+
+<UseCase title="Model upgrade for invoice totals">
+
+The gate asks two questions on totals: is the lower bound of the new pass rate above the floor, and is it not worse than the current model by more than one point, case by case.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief={"A bridge inspection: not \"did one truck cross\" but \"what load can we be confident of\"."}>
+
+These checks usually run in Continuous Integration (<T t="CI">CI</T>). A floor uses the pessimistic end of the estimate. A paired comparison looks only at cases where old and new differ, which removes the noise the two share.
+
+</MentalModel>
+
+<DiagramBlock id="gd-flywheel">
+
+Several gates and a loop that grows them.
+
+```python
+delta = (c - b) / n
+se = math.sqrt(b + c - (c - b)**2 / n) / n
+passes = delta - 1.645 * se > -margin
+```
+
+<Caption>The margin is agreed before the run, in writing.</Caption>
+
+</DiagramBlock>
+
+<DiagramBlock id="gd-wilson">
+
+A point estimate that clears the floor can still fail on its lower bound.
+
+</DiagramBlock>
+
+<DiagramBlock id="gd-noninferiority">
+
+Count regressions and fixes on the same cases.
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Floors protect against absolute failure, paired tests against getting worse; critical fields usually need both.">
+
+| Gate | Wins when | Loses when |
+|---|---|---|
+| Point threshold | Large sets, rough checks | Small samples |
+| Wilson floor | An absolute standard exists | The standard is unclear |
+| Paired <T t="non-inferiority">non-inferiority</T> | Replacing a system | No baseline |
+| Zero-tolerance suite | Safety cases | Noisy graders |
+
+<Revisit>
+
+Revisit margins and floors with the risk owner when business tolerance changes, and recheck the Minimum Detectable Effect (<T t="MDE">MDE</T>) when slices grow or shrink.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Underpowered gate" detect="Compute the smallest change the set can detect." mitigate="Add cases or widen the stated margin honestly.">
+
+A two point regression passes because nothing this small could ever show.
+
+</Failure>
+
+<Failure name="Rerun until green" detect="Log every run of the gate." mitigate="Fix the number of runs in advance.">
+
+A flaky failure is retried until it passes.
+
+</Failure>
+
+<Failure attack name="Gate bypass" detect="Audit releases against gate results." mitigate="Required status checks and protected branches.">
+
+An urgent change skips the gate.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

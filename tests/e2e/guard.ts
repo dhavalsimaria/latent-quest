@@ -22,7 +22,9 @@ export const test = base.extend<{ problems: string[] }>({
       context.on('page', (p) => {
         p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
         p.on('console', (m) => {
-          if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+          // The browser logs the status of the deliberately missing page itself.
+          const expected404 = p.url().endsWith('/no-such-sheet') && m.text().includes('404');
+          if (m.type() === 'error' && !expected404) problems.push(`console: ${m.text()}`);
         });
       });
       await use(problems);

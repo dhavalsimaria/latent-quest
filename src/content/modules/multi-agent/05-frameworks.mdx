@@ -1,0 +1,137 @@
+---
+topic: multi-agent
+order: 5
+title: "Frameworks"
+summary: "What the main agent frameworks decide for you, and when writing your own loop is the better choice."
+estMinutes: 18
+keyTopics: ["LangGraph and CrewAI", "Microsoft Agent Framework, OpenAI Agents SDK and Claude Agent SDK", "Build vs buy"]
+glossary:
+  - {term: "SDK", fullForm: "Software Development Kit", definition: "Libraries and tools for building on a platform."}
+  - {term: "LangGraph", definition: "A library for agent workflows as explicit graphs with checkpoints."}
+  - {term: "CrewAI", definition: "A framework organised around agents with roles and tasks."}
+  - {term: "lock-in", definition: "The cost of moving away from a chosen product or library."}
+  - {term: "interrupt", definition: "A pause in a run that waits for a person or event."}
+diagrams: [ma-frameworks]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "Why use an agent framework?"
+    a: "For ready-made loops, tool wiring, state, tracing and patterns, so you write domain logic rather than plumbing. A plain loop is a few dozen lines, and I write it when the task is small. The work grows when runs must survive restarts, pause for approval, stream progress and be inspected afterwards. A framework gives those, at the cost of its own concepts, upgrade churn and behaviour you did not write. So I ask which of those features I need now, try the hardest scenario in the framework, and check that I can see the exact prompts it sends to the model."
+  - level: basic
+    q: "What does LangGraph add over a loop?"
+    a: "Explicit graph, shared state with reducers, checkpoints and interrupts. Instead of one opaque loop, you declare steps and the edges between them, including conditional ones, so the allowed paths are visible and testable. State is a typed object, and checkpoints save it after each step, which makes resuming and human review straightforward. The cost is more structure than a simple assistant needs, and you must still think about side effects when a step is replayed. I would use it where the control flow matters, such as approvals or retries with limits."
+  - level: intermediate
+    q: "Build or buy?"
+    a: "Build when the flow is small and control matters; adopt when you need persistence, resumption and tracing you would otherwise write badly. I put the question per capability. Model access, tool wiring and tracing are things I would rarely write from scratch. Business rules, permissions and the evaluation set are mine whatever I choose. Buying a whole hosted agent platform is reasonable for a standard support bot, if it meets data residency and audit needs. I record why we chose, what would make us leave and roughly how much code would move. Frameworks in this area change quickly, so I avoid depending on their most novel features."
+  - level: intermediate
+    q: "How do you limit lock-in?"
+    a: "Own the tool interfaces, prompts, evaluation set and traces format; keep the framework at the edge. Lock-in shows up when business logic is written in the framework's own abstractions. If a tool is a plain function with a typed contract, and prompts live in my repository, another runtime can call them. The evaluation set is the real asset, because it tells me whether a replacement behaves the same. Saved run state is the hard part to move, so I drain in-flight runs before switching. I accept some coupling where it buys real value and keep it in one layer."
+  - level: architect
+    q: "How would you evaluate two frameworks?"
+    a: "Implement one hard scenario in each with approval, crash recovery and permissions; compare code clarity, observability, upgrade history, security posture and team skill. I also break things on purpose. Kill the process halfway through and see what repeats. Send a tool error and a malformed response. Try to make a low-privilege user's run call a privileged tool. Then look at the trace and ask whether an on-call engineer could explain what happened. I check the release history for breaking changes and how quickly security reports are handled. Two or three days of this tells me more than a feature table, and I write down the losing side's strengths too."
+quiz:
+  - id: q1
+    prompt: "The strongest reason to avoid a framework is"
+    options: ["frameworks cannot call tools", "they never log", "the flow is simple and you need full visibility", "they are always slower"]
+    correctIndex: 2
+    explanation: "A small loop is easy to own."
+  - id: q2
+    prompt: "Pausing for human approval needs"
+    options: ["a larger context window", "a critic agent", "a new model", "saved state so the run can resume"]
+    correctIndex: 3
+    explanation: "The process may not stay alive while waiting."
+  - id: q3
+    prompt: "To keep migration cheap"
+    options: ["keep tools behind your own interfaces", "write logic inside framework callbacks", "avoid tests", "copy the library source"]
+    correctIndex: 0
+    explanation: "The domain stays portable."
+  - id: q4
+    prompt: "After a framework upgrade you should"
+    options: ["assume no change", "rerun evaluations", "delete traces", "raise limits"]
+    correctIndex: 1
+    explanation: "Defaults and prompts can change."
+  - id: q5
+    prompt: "Build versus buy should be decided by"
+    options: ["popularity alone", "logo design", "your hardest requirements", "the number of examples online only"]
+    correctIndex: 2
+    explanation: "Requirements expose real differences."
+volatileFacts:
+  - {fact: "Framework names, APIs and feature sets in this module change quickly.", asOf: "2026-12"}
+---
+
+<Problem brief="A framework saves weeks and also decides how you debug, test and upgrade.">
+
+A prototype built in an afternoon becomes a product, and the team finds it cannot see the prompts the library sends or pause a run for approval.
+
+<UseCase title="Choosing for a bank platform team">
+
+The team needs resumable runs, approval pauses and full traces. It prototypes the hardest flow in two candidates and keeps business tools framework-free so they survive a change.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Car, kit or bare engine: the more that is assembled, the less you choose.">
+
+A framework, or a vendor's Software Development Kit (<T t="SDK">SDK</T>), gives you a loop, state, tool wiring and traces. Ask which of those you actually need, and whether you can still see and change the prompt, the control flow and the stored state.
+
+</MentalModel>
+
+<DiagramBlock id="ma-frameworks">
+
+Where each option sits between control and built-in behaviour.
+
+```python
+def approve(state):
+    ok = interrupt({"action": state["action"]})   # run pauses here
+    return {"approved": ok}
+```
+
+<Caption>In LangGraph a pause like this needs a checkpointer so the run can resume later.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Choose by the hardest requirement, then keep your tools, prompts and evaluations portable.">
+
+| Choice | Wins when | Loses when |
+|---|---|---|
+| Own loop | Simple flows, full visibility | You start rebuilding persistence |
+| <T t="LangGraph">LangGraph</T> | Explicit, resumable control flow | A quick single-agent task |
+| <T t="CrewAI">CrewAI</T> | Role-based flows fast | Fine-grained control is needed |
+| Agent Framework | .NET or Microsoft estate | Other stacks dominate |
+| OpenAI Agents SDK | Lightweight handoffs and guardrails | Complex durable workflows alone |
+| Claude Agent SDK | Agents working with files and tools | A fixed pipeline is all you need |
+
+<Revisit>
+
+Revisit at each major version and whenever you spend more time working around the framework than using it.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Hidden prompts" detect="Capture the exact requests sent to the model." mitigate="Prefer libraries that let you read and override them.">
+
+Behaviour changes after an upgrade and nobody can say why.
+
+</Failure>
+
+<Failure name="Deep coupling" detect="Count business modules that import the framework." mitigate="Keep tools and domain logic behind your own interfaces.">
+
+A migration means rewriting everything.
+
+</Failure>
+
+<Failure attack name="Unvetted plugins" detect="Review dependencies and their permissions." mitigate="Pin versions, audit, and remove unused integrations.">
+
+A community plugin with broad access is compromised upstream.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

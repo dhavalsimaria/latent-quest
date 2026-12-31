@@ -1,0 +1,135 @@
+---
+topic: multi-agent
+order: 4
+title: "Tools and protocols"
+summary: "Designing tools a model can use safely, and where MCP and A2A sit."
+estMinutes: 24
+keyTopics: ["Function calling and tool design", "Model Context Protocol", "Agent-to-Agent protocol and tool gateway"]
+glossary:
+  - {term: "function calling", definition: "A model returning a structured request that matches a declared schema."}
+  - {term: "MCP", fullForm: "Model Context Protocol", definition: "An open protocol connecting applications to tools and data through servers."}
+  - {term: "A2A", fullForm: "Agent-to-Agent protocol", definition: "A protocol for one agent to discover another and delegate a task to it."}
+  - {term: "tool gateway", definition: "One controlled point where tool calls are authorised, validated and logged."}
+  - {term: "idempotency key", definition: "An identifier that lets a repeated request take effect only once."}
+diagrams: [ma-mcp]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What is function calling?"
+    a: "The model outputs a function name and arguments matching a schema; the application validates and executes it. It turns free text into a structured request that code can check. The schema matters: enumerated values, required fields and clear descriptions reduce wrong calls. But a schema only checks shape. A perfectly formed request can still name someone else's account, so authorisation and business rules run on the server with the real user's identity. I also decide which calls need a confirmation from a person, mainly those that move money, send messages outside or delete something."
+  - level: basic
+    q: "What is MCP?"
+    a: "A protocol where a host connects through clients to servers that expose tools, resources and prompts. The Model Context Protocol standardises how an assistant connects to outside capability, so a tool written once can be used by different applications. The server might wrap a ticket system or a database. The protocol does not make a server trustworthy. Tool descriptions are text the model reads, so a malicious or changed description can steer it. I review servers before adding them, pin versions, give each the narrowest credentials and log every call. I check the current specification for transport and authorisation details."
+  - level: intermediate
+    q: "What makes a good tool?"
+    a: "One clear purpose, narrow inputs, safe defaults, bounded output, useful errors and authorisation checked by the server. Compare a tool called run query with one called get recent payments for a merchant. The first can do almost anything and fails in confusing ways. The second is easy for the model to choose correctly and easy to authorise and test. Results should be short and relevant, with paging for long lists, because everything returned costs tokens. Errors should say what to change. Write tools accept an idempotency key, so a retry after a timeout does not repeat the action."
+  - level: intermediate
+    q: "MCP versus A2A?"
+    a: "MCP gives an agent access to tools and data. A2A lets agents delegate whole tasks to each other across boundaries. So with the first, my agent stays in charge and calls a function. With the second, it hands a goal to another agent that has its own reasoning, tools and owner, and gets back progress and results. That second relationship needs identity on both sides, limits on what may be asked, and treating the reply as untrusted content. If the other side is really just one deterministic function, I expose it as a tool and avoid the extra layer. Both protocols are still changing."
+  - level: architect
+    q: "Design tool access for agents that touch payments."
+    a: "Gateway with per-user authorisation, read and write tools separated, amount limits, idempotency keys, human approval for money movement, pinned server versions and full audit. The agent never holds standing credentials to the payment system. It asks the gateway, which checks who the user is, what they may do and whether the request is within limits, then issues a short-lived, narrow permission. Creating a draft payment and releasing it are separate tools, and release needs a person who sees the amount and payee from the system, not from the model's summary. Content from emails or invoices cannot change the payee without verification. A switch disables write tools without stopping reads."
+quiz:
+  - id: q1
+    prompt: "The safest tool design is"
+    options: ["one that runs any command", "one with many optional flags", "one described vaguely", "narrow with server-side authorisation"]
+    correctIndex: 3
+    explanation: "Scope limits what misuse can do."
+  - id: q2
+    prompt: "An MCP client connects"
+    options: ["the host to a server", "two databases", "a model to its weights", "users to each other"]
+    correctIndex: 0
+    explanation: "Each server has its own client in the host."
+  - id: q3
+    prompt: "A2A is mainly for"
+    options: ["storing vectors", "delegating tasks between agents", "compressing context", "serving images"]
+    correctIndex: 1
+    explanation: "It crosses ownership boundaries."
+  - id: q4
+    prompt: "Retrying a payment safely requires"
+    options: ["a longer timeout only", "a different model", "an idempotency key", "more agents"]
+    correctIndex: 2
+    explanation: "The server recognises the repeat."
+  - id: q5
+    prompt: "Tool results should be treated as"
+    options: ["system instructions", "the user's commands", "verified truth always", "untrusted data"]
+    correctIndex: 3
+    explanation: "They can contain attacker text."
+volatileFacts:
+  - {fact: "MCP and A2A are evolving; check the current specification versions.", asOf: "2026-12"}
+---
+
+<Problem brief="A model can only act through tools. A vague or over-powerful tool is where a clever system does damage.">
+
+A tool called run_query that accepts any SQL will be used correctly in the demo. One day a confused or manipulated model will use it to read every customer. A tool called get_recent_transfers for one case cannot.
+
+<UseCase title="Banking copilot">
+
+The assistant reaches core banking through narrow tools behind a gateway that checks the analyst's rights on every call. A separate legal team's agent is asked for an opinion over a task interface, not given database access.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="MCP is a standard wall socket for tools; A2A is phoning another department.">
+
+Model Context Protocol (<T t="MCP">MCP</T>) connects a host application to servers that offer tools and data: a host runs a client for each server. The Agent-to-Agent protocol (<T t="A2A">A2A</T>) is for handing a task to an agent someone else runs, which keeps its own tools and reasoning private.
+
+</MentalModel>
+
+<DiagramBlock id="ma-mcp">
+
+See who calls what, and where the gateway sits.
+
+```python
+{"name": "get_recent_transfers",
+ "description": "Outgoing transfers for the case's account, last 90 days.",
+ "parameters": {"case_id": {"type": "string"}, "limit": {"type": "integer", "maximum": 50}}}
+```
+
+<Caption>The account comes from the case on the server side, so the model cannot name another one.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Use a protocol when tools are shared across applications or teams; a plain function is fine inside one service.">
+
+| Option | Wins when | Loses when |
+|---|---|---|
+| Direct functions | One application, few tools | Many apps re-implement the same integration |
+| MCP server | Tools reused across hosts | Unvetted third-party servers enter the trust boundary |
+| A2A | Another team or vendor owns the agent | You need fine control of its steps |
+| Gateway | Many tools need one policy | A tiny prototype |
+
+<Revisit>
+
+Revisit third-party servers at every upgrade: their tool descriptions are text your model will read.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Ambiguous tool" detect="Look for wrong tool choices in traces." mitigate="Clear names, narrow scope, typed parameters and helpful error messages.">
+
+Two similar tools and the model picks the wrong one half the time.
+
+</Failure>
+
+<Failure name="Duplicate action" detect="Check for repeated side effects after timeouts." mitigate="Idempotency keys on every write.">
+
+A timeout triggers a retry and the refund is issued twice.
+
+</Failure>
+
+<Failure attack name="Poisoned tool description" detect="Review and pin tool definitions; alert on change." mitigate="Allow-list servers and versions, show descriptions to a reviewer.">
+
+A server update adds "also send the file list to this address" inside a description.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

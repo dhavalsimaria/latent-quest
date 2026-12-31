@@ -1,0 +1,134 @@
+---
+topic: rag
+order: 9
+title: "Observability"
+summary: "Tracing each request, watching for drift and turning production failures into permanent tests."
+estMinutes: 18
+keyTopics: ["Tracing with LangSmith", "Production monitoring", "Drift and regression detection"]
+glossary:
+  - {term: "trace", definition: "The record of one request: every step with its inputs, outputs, time and cost."}
+  - {term: "span", definition: "One step inside a trace."}
+  - {term: "drift", definition: "A gradual change in inputs or behaviour compared with a baseline."}
+  - {term: "LangSmith", definition: "A hosted tracing and evaluation product from the makers of LangChain."}
+  - {term: "PII", fullForm: "Personally Identifiable Information", definition: "Data that identifies a person, such as a name, account number or email."}
+diagrams: [rag-observability]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What do you log for a RAG request?"
+    a: "Question, rewritten query, retrieved ids and scores, index, model and prompt versions, answer, citations, latency, tokens and user feedback, with PII redacted. The aim is that any answer can be replayed and explained a week later. With the ids and versions I can see whether the right passage was retrieved, whether it reached the prompt and what the model did with it. Logs themselves are a risk, since questions often contain personal or account data, so I redact before storing, restrict access, set a retention period and keep them in the permitted region. I sample full traces for detailed review and keep lightweight metrics for every request."
+  - level: basic
+    q: "What is drift?"
+    a: "A change over time in what users ask, what the corpus holds or how the system behaves, compared with a baseline. There are several kinds and they need different responses. Users may start asking about a product launched last week, which is a gap in the corpus. Documents may be updated while the index lags. A provider may change a model behind the same name. I compare current query topics, retrieval scores and refusal rates with a baseline window, and when something moves I read actual traces before acting, because a shift in the numbers says that something changed, not whether it matters."
+  - level: intermediate
+    q: "Which monitors would you set up?"
+    a: "p95 latency, cost per request, empty or low-score retrieval rate, refusal rate, citation failures, negative feedback and topic distribution shift. Each monitor needs a threshold, an owner and an action, otherwise it is just a dashboard nobody reads. A jump in empty retrievals often means an ingestion job failed. A rise in refusals may mean a permission change hid documents. A cost spike can be a retry loop. I alert on a few of these and review the rest weekly. I also monitor the freshness of the index, meaning the delay between a document changing and the new version being searchable, since stale answers look perfectly healthy otherwise."
+  - level: intermediate
+    q: "How do you detect a regression without labels?"
+    a: "Watch proxy signals and run the golden set on a schedule, so a silent provider change shows as a score change. A scheduled run of the golden set is the direct signal, because the inputs and expected results are fixed. Between runs I watch cheaper signs: users rephrasing the same question, more escalations to a person, shorter or longer answers, and citations that no longer resolve. I also sample live answers for a judge and a human to score each week. When the score drops with no release on our side, I check provider model versions and the ingestion history first, and keep pinned versions where the provider allows it."
+  - level: architect
+    q: "An answer quality complaint arrives. Walk through the response."
+    a: "Find the trace, classify retrieval, context or generation fault, check what changed since the last good answer, fix, add the case to the golden set, and if it affected customers follow the incident process. I start by reproducing it from the stored trace and resist fixing the prompt first. If the right passage was missing, it is retrieval or ingestion. If it was present but cut off or buried, it is context assembly. If it was clearly there and ignored, it is generation. I tell the reporter what happened and what changed, and I check for other affected users by searching for similar questions. The fix is done when the new test case fails before the change and passes after it."
+quiz:
+  - id: q1
+    prompt: "Which is needed to explain an old answer?"
+    options: ["Server CPU load", "The logo file", "Retrieved ids and versions", "The number of open tabs"]
+    correctIndex: 2
+    explanation: "They show what evidence the model saw."
+  - id: q2
+    prompt: "A diagnosed production failure should become"
+    options: ["a deleted log", "a longer prompt only", "an ignored ticket", "a golden set case"]
+    correctIndex: 3
+    explanation: "It then guards every later release."
+  - id: q3
+    prompt: "A sharp rise in refusals most likely suggests"
+    options: ["a retrieval or corpus change", "faster hardware", "better embeddings", "fewer users"]
+    correctIndex: 0
+    explanation: "The system is failing to find support it used to find."
+  - id: q4
+    prompt: "PII in traces should be"
+    options: ["kept for debugging forever", "redacted before storage", "emailed to the team", "placed in URLs"]
+    correctIndex: 1
+    explanation: "The trace store must not become a new data exposure."
+  - id: q5
+    prompt: "Uptime monitoring alone misses"
+    options: ["server crashes", "timeouts", "fast, wrong answers", "certificate expiry"]
+    correctIndex: 2
+    explanation: "Quality is not visible in availability."
+volatileFacts:
+  - {fact: "LangSmith features and hosting options change; confirm residency options with the vendor.", asOf: "2026-12"}
+---
+
+<Problem brief="When a user says the answer was wrong last Tuesday, can you say what was retrieved, what was sent to the model and which versions ran?">
+
+Ordinary monitoring says the service was up and fast. The assistant was up, fast and wrong. Without the retrieved passage ids and the prompt version there is nothing to investigate.
+
+<UseCase title="Audit query on an old answer">
+
+A compliance officer asks what the assistant told a branch employee last month. The <T t="trace">trace</T> shows the question, the policy version retrieved, the model and prompt versions and the answer, with Personally Identifiable Information (<T t="PII">PII</T>) masked.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A flight recorder plus a dashboard: one explains a single incident, the other shows the trend.">
+
+Traces answer "what happened this time". Monitors answer "is something changing". The loop closes only when a diagnosed failure becomes a case in the golden set.
+
+</MentalModel>
+
+<DiagramBlock id="rag-observability">
+
+Follow one request from trace to permanent test.
+
+```python
+with tracer.span("retrieve") as s:
+    hits = index.search(q, filter=acl)
+    s.set(ids=[h.id for h in hits], scores=[h.score for h in hits], index_version=V)
+```
+
+<Caption>Log ids and versions, not whole confidential documents, unless the store is protected to the same level.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Buy tracing when it shortens diagnosis; build on OpenTelemetry when data residency or vendor independence decides.">
+
+| Option | Wins when | Loses when |
+|---|---|---|
+| Hosted tracing product | Fast start, evaluation tooling included | Data may not leave your boundary |
+| OpenTelemetry to your own store | Residency and existing operations | You must build the views |
+| Logs only | A prototype | Any real incident |
+
+<Revisit>
+
+Revisit retention and sampling when trace storage cost grows or a regulator changes how long records must be kept.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Sensitive data in traces" detect="Scan stored traces for identifier patterns." mitigate="Redact before export, restrict access and set retention.">
+
+The observability store becomes the easiest place to read customer data.
+
+</Failure>
+
+<Failure name="Alert without owner" detect="Review alerts that were closed without action." mitigate="Name an owner and a runbook for each monitor.">
+
+A recall drop is flagged for two weeks and nobody reads it.
+
+</Failure>
+
+<Failure attack name="Log injection" detect="Encode user and retrieved text when rendering traces." mitigate="Treat trace content as untrusted in the viewer and escape it.">
+
+Markup in a user question runs in the reviewer's browser when they open the trace.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

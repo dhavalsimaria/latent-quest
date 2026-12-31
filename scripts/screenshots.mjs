@@ -8,6 +8,8 @@ const PAGES = {
   dashboard: '/',
   topic: '/topics/rag',
   reader: '/topics/rag/naive-rag',
+  widget: '/topics/rag/retrieval-mechanics',
+  lesson: '/topics/golden-dataset/regression-gates',
   glossary: '/glossary',
   profile: '/profile',
   styleguide: '/styleguide',

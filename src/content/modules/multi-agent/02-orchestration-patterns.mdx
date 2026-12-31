@@ -1,0 +1,134 @@
+---
+topic: multi-agent
+order: 2
+title: "Orchestration patterns"
+summary: "Seven ways to arrange agents, what each costs in latency and calls, and how to choose."
+estMinutes: 22
+keyTopics: ["Supervisor and hierarchical", "Sequential, parallel and router", "Swarm, handoff and debate"]
+glossary:
+  - {term: "orchestration", definition: "Deciding which agent or step runs next and with what information."}
+  - {term: "fan-out/fan-in", definition: "Splitting work to several agents at once and merging the results."}
+  - {term: "handoff", definition: "Passing control and the conversation from one agent to another."}
+  - {term: "router", definition: "A step that classifies a request and sends it to one destination."}
+  - {term: "critic", definition: "An agent whose job is to find faults in another's output."}
+diagrams: [ma-patterns]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "Name common orchestration patterns."
+    a: "Supervisor, hierarchical, sequential, parallel fan-out and fan-in, router, swarm or handoff, and debate or critic. They differ in who decides what happens next. In a sequential or parallel design the code decides, which makes it easy to test. A router makes one choice at the start. A supervisor keeps choosing as results arrive, and a hierarchy adds supervisors under supervisors. In a handoff or swarm the current agent passes control on. Debate and critic designs add a second opinion. I start with the simplest one that fits the dependencies, and move toward model-chosen control only where the path really varies."
+  - level: basic
+    q: "What is fan-out and fan-in?"
+    a: "Running independent subtasks at once and combining their results in a later step. Checking a new merchant is a good example: sanctions lookup, website review and history analysis do not depend on each other, so they can run together and the slowest one sets the time. The join step is where design effort goes. It must cope with a branch that fails or times out, with results that contradict each other, and with duplicates. I decide in advance whether a partial answer is acceptable, and I say in the output which checks did not complete."
+  - level: intermediate
+    q: "Supervisor or swarm?"
+    a: "Supervisor keeps one point of control and audit. Swarm lets specialists hand over directly, which is flexible but harder to bound and explain. With a supervisor, every result returns to one place, so I can log, limit and explain the whole run, at the price of extra calls and a possible bottleneck. In a swarm the agent holding the conversation decides who gets it next, which suits customer service where the topic drifts. The risks are agents passing work back and forth and no single owner of the outcome. So I add a handoff limit, a record of why each transfer happened and a fallback to a person."
+  - level: intermediate
+    q: "When is a critic worth it?"
+    a: "When errors are expensive and the critic has something concrete to check against, such as sources or tests. Otherwise it mostly doubles cost. Code is a good case, since tests give the critic facts to work with. So is a drafted report that must cite its sources, where the critic can check each claim against a record. A critic that only reads the draft and offers an opinion tends to share the writer's blind spots, especially if it is the same model. I measure errors caught against false objections, cap the revision rounds, and drop the critic if the gain does not pay for the extra calls and delay."
+  - level: architect
+    q: "Pick a pattern for a regulated claims workflow."
+    a: "A durable sequential workflow defined in code, parallel evidence gathering where independent, one model step per decision with cited inputs, and human approval. Auditability outweighs flexibility. Say a travel insurance claim: validate the documents, then gather policy terms, payment history and prior claims in parallel, then draft a decision with the clause and evidence cited, then a handler approves. The order lives in code, so two identical claims follow the same path and an auditor can read it. The workflow is durable, so a crash resumes rather than restarts. A model is used where judgement or language is needed, and arithmetic such as the payable amount stays in ordinary code."
+quiz:
+  - id: q1
+    prompt: "Three independent lookups are best run"
+    options: ["in a chain", "in parallel", "as a debate", "by a swarm"]
+    correctIndex: 1
+    explanation: "Independent work need not wait."
+  - id: q2
+    prompt: "The cheapest pattern for clearly separated request types is"
+    options: ["hierarchical supervisors", "debate", "a router", "a swarm"]
+    correctIndex: 2
+    explanation: "One classification, then one specialist."
+  - id: q3
+    prompt: "The main risk of handoff designs is"
+    options: ["no tool use", "impossible logging", "fixed latency", "loops and unclear ownership"]
+    correctIndex: 3
+    explanation: "Control moves with the conversation."
+  - id: q4
+    prompt: "In a sequential pipeline an early mistake"
+    options: ["flows into every later stage", "is corrected automatically", "stops the pipeline always", "has no effect"]
+    correctIndex: 0
+    explanation: "Each stage trusts its input."
+  - id: q5
+    prompt: "A critic is most useful when"
+    options: ["it shares the same blind spots", "it can check output against evidence", "latency is critical", "there is nothing to verify"]
+    correctIndex: 1
+    explanation: "A check needs something to check against."
+---
+
+<Problem brief="The same agents arranged differently give a different latency, cost and way of failing.">
+
+A team builds five agents in a chain. Each waits for the one before, so a request takes the sum of all five, though three of them needed nothing from each other.
+
+<UseCase title="Support copilot">
+
+A <T t="router">router</T> sends balance questions to a cheap path and disputes to a specialist. Inside the dispute path, transaction and policy lookups run in parallel and one agent writes the reply.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Ways a team can work: a manager, an assembly line, a reception desk, a brainstorm with a sceptic.">
+
+Ask two questions: which steps depend on each other, and who decides what happens next. Dependencies give you the shape. The decider is either code, one agent, or whoever currently holds the task.
+
+</MentalModel>
+
+<DiagramBlock id="ma-patterns">
+
+Switch patterns, then move the message slider and count calls and hops.
+
+```python
+results = await gather(history(case), network(case), news(case))
+draft = await writer(case, results)
+```
+
+<Caption>Fan out in code when the parts are known; let a model decide only when they are not.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Prefer the pattern whose control flow you can read in code; move towards model-decided control only when the work demands it.">
+
+| Pattern | Wins when | Loses when |
+|---|---|---|
+| Supervisor | Tasks vary and need coordination | The supervisor becomes a bottleneck |
+| Sequential | Stages are fixed | Errors pass downstream |
+| Parallel | Subtasks are independent | Results conflict and need judgement |
+| Router | Categories are clear | Requests span categories |
+| Swarm / <T t="handoff">handoff</T> | Conversations move between specialists | Ownership gets unclear |
+| Debate / <T t="critic">critic</T> | Errors are costly and checkable | Latency and tokens are tight |
+
+<Revisit>
+
+Revisit when traces show hops that add nothing, or a critic that almost never changes the outcome.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Ping-pong handoff" detect="Count handoffs per run and flag cycles." mitigate="Maximum hops and a named owner of last resort.">
+
+Two agents keep passing a case back, each sure it belongs to the other.
+
+</Failure>
+
+<Failure name="Silent merge conflict" detect="Compare parallel outputs for contradictions." mitigate="Require cited evidence and escalate conflicts.">
+
+Two workers disagree and the merger picks one without saying.
+
+</Failure>
+
+<Failure attack name="Infected handover" detect="Inspect handoff messages for instructions that came from retrieved text." mitigate="Pass structured data with provenance, not raw text, between agents.">
+
+One agent reads a hostile page and its summary instructs the next agent to act.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

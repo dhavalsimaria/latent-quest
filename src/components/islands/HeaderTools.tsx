@@ -15,8 +15,8 @@ export default function HeaderTools() {
     <>
       <HeaderStatus />
       <CommandPalette />
-      <button type="button" className="tool" onClick={toggle}>
-        Light / dark
+      <button type="button" className="tool" onClick={toggle} aria-label="Theme: light or dark">
+        Theme
       </button>
     </>
   );

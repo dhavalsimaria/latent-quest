@@ -1,0 +1,148 @@
+---
+topic: golden-dataset
+order: 1
+title: "Foundations"
+summary: "What a golden dataset is, how it differs from training, test and benchmark data, and what it is for."
+estMinutes: 18
+keyTopics: ["Definition and purpose", "Golden vs training, validation and test", "Benchmarks vs your own set"]
+glossary:
+  - {term: "golden dataset", definition: "Curated cases with agreed correct results, used to judge versions of a system."}
+  - {term: "training set", definition: "Examples used to fit a model's weights."}
+  - {term: "validation set", definition: "Examples used to choose settings during development."}
+  - {term: "test set", definition: "Examples held back to estimate performance after choices are made."}
+  - {term: "benchmark", definition: "A public dataset used to compare systems in general."}
+diagrams: [gd-eval-loop]
+hasFormulae: true
+formulae:
+  - id: pass-rate
+    latex: "\\hat p=\\frac{c}{n}"
+    display: "p̂ = c / n"
+    spoken: "p hat equals c over n"
+    plainWords: "The share of cases that passed."
+    worked: "130 correct of 139: 0.935, or 93.5%."
+    variables:
+      - {symbol: "p̂", spoken: "p hat", meaning: "observed pass rate", example: "93.5%"}
+      - {symbol: "c", spoken: "c", meaning: "cases passed", example: "130"}
+      - {symbol: "n", spoken: "n", meaning: "cases run", example: "139"}
+interviewQA:
+  - level: basic
+    q: "What is a golden dataset?"
+    a: "A curated, versioned set of inputs with agreed expected results and grading rules, used to judge a system. Think of the exam you set for a new release. It holds realistic inputs, including awkward ones, and for each an agreed definition of a good answer, written by someone who knows the domain. Because the set stays fixed between runs, a change in score can be attributed to the change in the system. It needs a version number and an owner, since expected answers go stale when policy changes. Golden does not mean perfect: labels contain mistakes, and I plan for finding and correcting them."
+  - level: basic
+    q: "How is it different from training data?"
+    a: "Training data changes the model. Golden data only measures it and should be kept away from training. If the answers leak into training or into prompt examples, the model has seen the exam, and the score says little about new inputs. So the golden set is stored apart, excluded from fine-tuning data by identifier and by near-duplicate matching, and not quoted in prompts. The difference in size matters too: training data can be large and noisy, while golden data is small and checked carefully. Cases used so often for tuning that the team knows them should be replaced with fresh ones."
+  - level: intermediate
+    q: "Why not rely on benchmarks?"
+    a: "They measure other tasks and may have leaked into training. Decisions need your inputs, your definitions of correct and your risks. A public benchmark can help shortlist models, and I would look at it for that. It will not tell me whether the system reads our invoice layout, applies our refund rules or refuses the requests our compliance team cares about. The scoring may also disagree with what our users count as correct. So the decision to ship rests on cases drawn from our own traffic and failures. I treat a benchmark lead as a hypothesis and test it on those before changing anything."
+  - level: intermediate
+    q: "How big should it be?"
+    a: "Big enough for the decision: each slice needs enough cases for the precision you require. Module 5 shows the arithmetic. A rough guide: if a slice passes ninety percent and I want to know that within about five points, I need around 139 cases for that slice; within ten points, around 35. Ten slices therefore cost far more than one overall figure. I begin with the slices where a mistake is expensive and give the others fewer cases with wider uncertainty, stated openly. To detect a small change between two versions, I compare them on the same cases, which needs fewer than two separate samples."
+  - level: architect
+    q: "You inherit a product with no evaluation set. First two weeks?"
+    a: "Collect real failures and high-risk cases, agree the definition of correct with experts, label a small stratified set with two people, wire it into the release check, then grow it. I talk to support and operations first, because they know what already goes wrong. In the first days I aim for a few dozen painful cases, which is enough to stop guessing. Where experts disagree on an answer, that is a product decision to settle before anything is measured. By the end of the second week there is a script that runs the set on every change and shows failures by case. I tell stakeholders plainly what the small set can and cannot detect."
+quiz:
+  - id: q1
+    prompt: "A golden dataset is mainly used to"
+    options: ["train the model", "judge versions of a system", "store logs", "serve users"]
+    correctIndex: 1
+    explanation: "It is the reference for comparison."
+  - id: q2
+    prompt: "Using golden cases as few-shot examples"
+    options: ["contaminates the judgement", "improves the measurement", "has no effect", "is required"]
+    correctIndex: 0
+    explanation: "The system now sees the answers."
+  - id: q3
+    prompt: "A public benchmark tells you"
+    options: ["your production error rate", "your compliance status", "your latency", "general ability, not your task's performance"]
+    correctIndex: 3
+    explanation: "Your inputs and definitions differ."
+  - id: q4
+    prompt: "The first sign a set is too easy is"
+    options: ["it is versioned", "it has slices", "every candidate passes it", "it is small on disk"]
+    correctIndex: 2
+    explanation: "It no longer separates good from bad."
+  - id: q5
+    prompt: "A score is comparable only with"
+    options: ["the same weekday", "the same dataset version", "the same author", "the same file name"]
+    correctIndex: 1
+    explanation: "Different cases give different numbers."
+---
+
+<Problem brief="Without fixed, trusted examples, every release argument is one person's impression against another's.">
+
+A team changes the prompt that extracts invoice totals. Five invoices tried by hand look right. In production, credit notes now come out positive. Nobody had a fixed set that contained a credit note.
+
+<UseCase title="Invoice extraction at a payables platform">
+
+A few hundred real and hard invoices, each with the correct fields agreed by two reviewers, run on every change. The team ships when critical fields do not get worse.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A calibrated reference weight: you check the scales against it, you do not use it to build the scales.">
+
+Training data teaches. A <T t="golden dataset">golden dataset</T> judges. A public <T t="benchmark">benchmark</T> tells you how a model does on other people's questions; your golden set tells you how your system does on yours.
+Once a case influences the prompt or the weights, it stops being an honest judge of them.
+
+</MentalModel>
+
+<DiagramBlock id="gd-eval-loop">
+
+Follow a change from the dataset to a ship decision and back.
+
+```python
+for case in golden.load("invoices", version="1.4"):
+    out = system(case.input)
+    results.append(grade(out, case.expected, case.spec))
+```
+
+<Caption>The version is named. A score without a dataset version cannot be compared.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Use benchmarks to shortlist models and your own golden set to decide what ships.">
+
+| Dataset | Purpose | Misused when |
+|---|---|---|
+| Training | Fit the model | Reported as quality evidence |
+| Validation | Tune choices | Treated as final proof |
+| Test | Estimate once | Reused until tuned to it |
+| Golden | Judge releases over time | Never updated |
+| Benchmark | General comparison | Assumed to predict your task |
+
+<Revisit>
+
+Revisit the set when production changes, when all candidates pass, or when a failure reaches users that no case covered.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Demo-driven release" detect="Ask which fixed cases the change was run on." mitigate="Require the golden set run before merge.">
+
+The change looked fine on the examples the author had in mind.
+
+</Failure>
+
+<Failure name="Frozen in the past" detect="Compare slice mix with current traffic." mitigate="Schedule refresh and retirement.">
+
+The set reflects last year's products and passes everything.
+
+</Failure>
+
+<Failure attack name="Contamination" detect="Search prompts and training data for case text." mitigate="Access control on held-out cases and lineage records.">
+
+A held-out case is pasted into the prompt as an example.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

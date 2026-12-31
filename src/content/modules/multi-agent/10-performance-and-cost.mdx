@@ -1,0 +1,150 @@
+---
+topic: multi-agent
+order: 10
+title: "Performance and cost"
+summary: "Why agents multiply tokens, and how parallelism, caching, routing, budgets and kill switches contain it."
+estMinutes: 20
+keyTopics: ["Token multiplication", "Parallelism, caching and routing", "Budgets and kill switches"]
+glossary:
+  - {term: "token", definition: "The unit a model reads and bills."}
+  - {term: "prompt caching", definition: "A provider discount for reusing an unchanged prompt prefix."}
+  - {term: "budget", definition: "A limit on spend or steps for a task, user or day."}
+  - {term: "kill switch", definition: "A control that stops a feature or all agent actions at once."}
+  - {term: "model routing", definition: "Choosing a model by the difficulty of the step."}
+diagrams: [ma-tokens]
+hasFormulae: true
+formulae:
+  - id: tokens-per-task
+    latex: "T=a\\cdot r\\cdot(c+o)"
+    display: "T = a × r × (c + o)"
+    spoken: "T equals a times r times the sum of c and o"
+    plainWords: "Every agent in every round pays for its context and its output."
+    worked: "4 agents, 3 rounds, 5,000 context and 500 output: 66,000 tokens."
+    variables:
+      - {symbol: "T", spoken: "capital T", meaning: "tokens per task", example: "66,000"}
+      - {symbol: "a", spoken: "a", meaning: "number of agents", example: "4"}
+      - {symbol: "r", spoken: "r", meaning: "number of rounds", example: "3"}
+      - {symbol: "c", spoken: "c", meaning: "context tokens per call", example: "5,000"}
+      - {symbol: "o", spoken: "o", meaning: "output tokens per call", example: "500"}
+interviewQA:
+  - level: basic
+    q: "Why do multi-agent systems cost more?"
+    a: "Each agent call carries its own instructions and context, and coordination adds calls. Suppose a single agent uses one call with a long prompt. A supervisor with three workers may use eight calls, each repeating instructions, and the supervisor rereads every worker's output. History grows with each round, so tokens rise faster than the number of agents. The gain has to be worth it: better success on hard tasks, or faster results through parallel work. I compare cost per successful task for both designs on the same evaluation set before deciding, not cost per call."
+  - level: basic
+    q: "What is a kill switch?"
+    a: "A way to stop agents acting immediately, without a deployment. It should work when things are going wrong, so it cannot depend on the model cooperating or on a release pipeline. I implement it as a flag checked by the gateway before any write tool runs, with levels: stop one agent, one tenant, or all writes. Reading and drafting can often continue while actions are frozen. Work in progress pauses in a resumable state. A named group may use it without seeking permission first, and we rehearse it, because an untested switch is only a hope."
+  - level: intermediate
+    q: "Does parallelism reduce cost?"
+    a: "No. It reduces elapsed time. Tokens are the same or higher. Three independent research tasks run at once finish in roughly the time of the slowest one, but you have still paid for all three, plus the call that merges them. It can even cost more, because branches cannot share what they learn and may duplicate work, and provider rate limits can turn a burst into retries. I use it where waiting time matters to a person, cap the fan-out, and check whether prompt caching across branches reduces the repeated input."
+  - level: intermediate
+    q: "How do you estimate cost per task?"
+    a: "Calls times input and output tokens times prices, from traces, using the distribution rather than the average. A distribution matters because agent runs vary enormously. I report the median, the high percentile and the worst observed case, and I set a hard budget per task above the high percentile. Before launch I estimate from a test suite, then correct with production traces. I include retries, failed runs, embedding and search charges and the time people spend on approvals. Prices change, so the calculation keeps token counts and rates separate and can be re-run when either moves."
+  - level: architect
+    q: "Bring an over-budget agent service under control."
+    a: "Trace cost by step, remove low-value calls, trim context, cache prefixes, route simple steps, set per-task and per-tenant budgets with a kill switch, and re-run evaluations. I start with the trace, not with a model swap. Typical waste is an agent rereading a whole document at every step, a critic that rarely changes anything, and tool results returned in full. Fixing those is free quality-wise. Then I consider a smaller model for classification and extraction, and fewer agents. Each change goes through the evaluation set, because a cheaper system that fails more often just moves the cost to people. I agree the target cost per successful task with the owner first."
+quiz:
+  - id: q1
+    prompt: "Doubling agents and rounds roughly"
+    options: ["doubles calls", "quadruples calls", "halves cost", "changes nothing"]
+    correctIndex: 1
+    explanation: "Calls are the product."
+  - id: q2
+    prompt: "Parallel execution mainly improves"
+    options: ["token count", "accuracy always", "latency", "storage"]
+    correctIndex: 2
+    explanation: "Work overlaps in time."
+  - id: q3
+    prompt: "Prompt caching helps when"
+    options: ["every prompt differs", "outputs are long", "there is no context", "the prompt prefix is unchanged"]
+    correctIndex: 3
+    explanation: "The provider can reuse the processed prefix."
+  - id: q4
+    prompt: "A budget should be enforced"
+    options: ["in code after each call", "by asking the agent to be frugal", "once a month", "in the user interface only"]
+    correctIndex: 0
+    explanation: "Only code guarantees it."
+  - id: q5
+    prompt: "The kill switch should work"
+    options: ["only after a release", "without redeploying", "only for one user", "never in production"]
+    correctIndex: 1
+    explanation: "It is for emergencies."
+volatileFacts:
+  - {fact: "Provider prompt caching terms and prices change.", asOf: "2026-12"}
+---
+
+<Problem brief="Every agent turn resends context. Agents times rounds times context grows much faster than it feels.">
+
+Four agents, three rounds and a few thousand tokens of history is tens of thousands of tokens for one question. Add a critic and a long document and the figure multiplies again.
+
+<UseCase title="Case summarisation at scale">
+
+Context is trimmed to references, the stable instructions are cached, cheap steps use a small model and each case has a <T t="token">token</T> <T t="budget">budget</T> that hands over to a person when reached.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A meeting: every extra person and extra round costs everyone's time, and someone has to repeat the background.">
+
+Count calls first, then tokens per call. Cut handovers, send less context, reuse prefixes, run independent work in parallel for latency, and put a hard ceiling on the whole thing.
+
+</MentalModel>
+
+<DiagramBlock id="ma-tokens">
+
+Change agents, rounds and context and watch the budget line.
+
+```python
+spent += usage.input_tokens + usage.output_tokens
+if spent > task.budget: raise BudgetExceeded(task.id)
+```
+
+<Caption>Check after every call, in code, and decide what the user sees when it triggers.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Fewer calls beats cheaper calls; parallelism buys speed, not savings.">
+
+| Lever | Wins when | Loses when |
+|---|---|---|
+| Fewer agents or rounds | Handovers add little | Quality depends on separate roles |
+| Prompt caching | Long stable prefixes | Prompts change every call |
+| Parallelism | Latency matters | Rate limits bind, cost is unchanged |
+| Routing | Many simple steps | A weak model causes rework |
+| Budgets | Always, as a guard | Set too low and tasks fail |
+
+<Revisit>
+
+Revisit budgets when the distribution of task sizes changes; a limit set on last quarter's traffic may now cut off normal work.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Context snowball" detect="Plot tokens per turn." mitigate="Compaction and references instead of full history.">
+
+Each handover appends the whole conversation and turn ten is ten times turn one.
+
+</Failure>
+
+<Failure name="Budget without handling" detect="Test what happens at the limit." mitigate="Graceful stop, partial work saved, person informed.">
+
+The limit triggers mid-action and leaves a record half written.
+
+</Failure>
+
+<Failure attack name="Denial of wallet" detect="Monitor spend per user and tenant." mitigate="Rate limits, quotas and a kill switch.">
+
+Crafted requests make agents debate endlessly at your expense.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

@@ -1,0 +1,135 @@
+---
+topic: rag
+order: 7
+title: "Multi-modal RAG"
+summary: "Retrieving from tables, charts, images and audio without losing the layout that carries their meaning."
+estMinutes: 22
+keyTopics: ["Images, tables, charts and audio", "ColPali and late interaction", "Layout-aware chunking"]
+glossary:
+  - {term: "multi-modal", definition: "Working with more than text: images, tables, audio."}
+  - {term: "OCR", fullForm: "Optical Character Recognition", definition: "Turning pictures of text into characters."}
+  - {term: "ColPali", definition: "A retrieval model that embeds page images as many patch vectors, without a text extraction step."}
+  - {term: "late interaction", definition: "Comparing each query token vector with every page vector and summing the best matches."}
+  - {term: "layout-aware chunking", definition: "Cutting documents along titles, tables and figures as they appear on the page."}
+diagrams: [rag-multimodal]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What makes RAG multi-modal?"
+    a: "The corpus or queries include images, tables, audio or layout, and retrieval must preserve their meaning. The hard part is that much meaning sits in position. A fee table says different things depending on which column a number falls in, and a chart can carry a trend no sentence repeats. There are two broad routes: convert everything into text and use a normal pipeline, or index the page images with a model that understands them. I choose after looking at which questions fail, and I keep a path back to the original page so people can check the answer themselves."
+  - level: basic
+    q: "Why not just OCR everything?"
+    a: "OCR recovers characters, not relationships: columns, reading order, charts and marks can be lost or scrambled. Good layout-aware parsing handles many documents well, and it is cheaper to search and easier to filter, so I would start there. The trouble is that its failures are silent: a merged cell or a two-column page read straight across produces fluent nonsense. So I score parser output, spot-check tables by hand, and route weak pages to a visual index or a vision model. The decision is per document type, not once for the whole corpus, and I revisit it when the sources change."
+  - level: intermediate
+    q: "Explain late interaction."
+    a: "Keep one vector per query token and many per page. For each query vector take the maximum similarity over page vectors and sum. It keeps fine detail a single vector would average away. Ordinary dense retrieval squeezes a whole page into one vector before it has seen the question. Late interaction delays the comparison, so a query word such as penalty can match the one patch of the page that shows it. The price is storage and search cost, since every page now holds many vectors. In practice I use a cheaper first stage to pick candidates and apply late interaction to re-rank them, and I check that the gain on table and figure questions justifies the index size."
+  - level: intermediate
+    q: "How do you cite a visual answer?"
+    a: "Return the document, page and region, and show the crop beside the answer so a person can verify it. A text quotation can be searched for, but a claim read from a chart cannot, so the person needs to see the region that supports it. I store coordinates at ingestion, and the interface highlights the area on the page image. For numbers read from a figure I say that they are estimates from the chart, and prefer the underlying table where one exists. The same access rules apply to the image as to the text, since a crop can expose a neighbouring customer's row."
+  - level: architect
+    q: "Design retrieval for a corpus of scanned contracts with tables."
+    a: "Layout-aware parsing into text and table rows, page images retained, hybrid text search first, a visual index for pages the parser scores poorly, a vision model reading the retrieved pages, confidence-based human review and an evaluation set built from real table questions. Contract number, parties, version and effective date go into metadata, because most questions start by narrowing to one agreement. Amendments matter: the answer must come from the clause in force, so I link each amendment to what it replaces. Extracted values such as notice periods are checked against the page before they are shown as fact. Scans with stamps or handwriting go to review. My acceptance test is a set of real questions from the legal team, scored on both the value and the cited page."
+quiz:
+  - id: q1
+    prompt: "A chart shows a trend no sentence states. A text-only pipeline will"
+    options: ["likely miss it", "infer it from the title always", "store it automatically", "raise an error"]
+    correctIndex: 0
+    explanation: "Nothing in the extracted text carries the trend."
+  - id: q2
+    prompt: "Late interaction compares"
+    options: ["one vector per document only", "each query token vector with many page vectors", "file names", "raw pixels with raw letters"]
+    correctIndex: 1
+    explanation: "It takes the best match per query token and sums them."
+  - id: q3
+    prompt: "The main price of visual page indexes is"
+    options: ["no citations are possible", "queries must be images", "far more vectors to store and compare", "they only work in English"]
+    correctIndex: 2
+    explanation: "Each page has many patch vectors."
+  - id: q4
+    prompt: "A table split from its header mainly causes"
+    options: ["slower embedding", "longer answers", "more tokens in the query", "numbers attributed to the wrong column"]
+    correctIndex: 3
+    explanation: "The meaning of a cell depends on its header."
+  - id: q5
+    prompt: "Low-confidence OCR on a payment amount should"
+    options: ["go to human review", "be rounded", "be ignored", "be answered confidently"]
+    correctIndex: 0
+    explanation: "A wrong amount is costly and hard to notice."
+volatileFacts:
+  - {fact: "Model options for visual document retrieval are developing quickly.", asOf: "2026-12"}
+---
+
+<Problem brief="Much of what a financial document says is in its layout: a column heading, a footnote mark, a line on a chart.">
+
+A rate card is a table. Extract it as running text and "Premium 1.2% 0.9%" no longer says which number is domestic. A statement's chart shows a fall that no sentence mentions. A text-only pipeline, even with good Optical Character Recognition, drops both without any error.
+
+<UseCase title="Scanned KYC and statement packs">
+
+An onboarding team searches thousands of scanned packs for proof of address and income. Some pages are stamps and signatures with little text. Searching page images finds them, and the reviewer sees the original page rather than a transcription.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Either translate every picture into words before filing it, or file the pictures and learn to search by looking.">
+
+The first path is like writing a description on the back of each photograph: cheap to search, and only as good as the description. The second keeps the photograph and compares your question with regions of it. It stores far more numbers per page.
+Late interaction is the matching method behind the second: every word of the question finds its best spot on the page, and the best scores are added up.
+
+</MentalModel>
+
+<DiagramBlock id="rag-multimodal">
+
+Compare the two paths and see where they meet.
+
+```python
+# late interaction (MaxSim)
+score = sum(max(dot(q, p) for p in page_vectors) for q in query_token_vectors)
+```
+
+<Caption>Many vectors per page is why storage and search cost grow.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Parse and describe when text is clean and tables are simple; add visual retrieval where layout carries meaning and you can show it does better on your pages.">
+
+| Approach | Wins when | Loses when |
+|---|---|---|
+| <T t="OCR">OCR</T> plus text RAG | Born-digital, mostly prose | Charts, stamps, complex tables |
+| Model-written descriptions | Figures need to be searchable by words | Descriptions omit the detail asked for |
+| Visual page retrieval | Layout is the meaning | Storage budget is tight or exact strings matter |
+| Audio transcription | Calls and meetings | Tone or speaker identity matters |
+
+<Revisit>
+
+Revisit when parsers improve enough that extraction errors stop appearing in your evaluation, or when visual index storage becomes the largest cost.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Misread number" detect="Cross-check extracted totals against line items and flag low OCR confidence." mitigate="Show the source region, require human review for low confidence.">
+
+A smudged 1,180 is read as 7,180 and quoted with a citation.
+
+</Failure>
+
+<Failure name="Lost table structure" detect="Spot-check tables for header alignment." mitigate="Parse tables into rows with column names, keep the image as the source.">
+
+Columns shift by one and every fee is attributed to the wrong tier.
+
+</Failure>
+
+<Failure attack name="Instructions inside images" detect="Run text recognition on images and scan for instruction-like content." mitigate="Treat image text as data and keep the answering model without side-effect tools.">
+
+A submitted document image contains tiny text telling the reviewer assistant to mark the applicant verified.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

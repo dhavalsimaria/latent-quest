@@ -23,7 +23,7 @@ Date: 2026-12-31. Nothing has been deployed or pushed.
 | `npm run build` | pass, 50 pages, CSP headers in step |
 | `npm run lint`, `npm run typecheck` | pass, 0 errors and 0 warnings |
 | `npm test` | 93 tests in 7 files pass |
-| `npx playwright test` | 41 pass: learner journey, export and import, hostile import, axe on each page type in both themes and on every drawing, no sideways scroll, no cross-origin request, no CSP violation |
+| `npx playwright test` | 42 pass: learner journey, export and import, hostile import, axe on each page type in both themes and on every drawing, no sideways scroll, no cross-origin request, no CSP violation, no clipped or colliding chart text on a phone |
 | `npm run security:check` | all seven checks pass |
 | `npm run slop:check` | pass, 3 allowlisted lines |
 | `npm run content:check` | 12, 13, 12; total 37; all rules pass |
@@ -56,7 +56,7 @@ Date: 2026-12-31. Nothing has been deployed or pushed.
 - Tested in Chromium only. No real phone, Safari, Firefox or screen reader.
 - The CI workflow and the deployment configs have never run on a real host.
 - Large drawings on a phone are an overview until a step is pressed. Some connectors in dense
-  drawings run close together, some widget chart text is small on narrow screens, and two zone
+  drawings run close together, some widget chart text is small on narrow screens, zoom buttons can cover a box on a phone, and two zone
   boxes on the threat-model drawing overlap slightly.
 - Quiz answer keys ship to the browser. Acceptable while scores are private.
 - `frame-ancestors` and HSTS apply only when the host sends the headers.

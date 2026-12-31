@@ -53,3 +53,22 @@ Opened every answer on the chunking lesson at 390 px and 1440 px (light). The 15
 answers keep a comfortable measure and line spacing, and the rules between them keep questions
 apart. On a phone one answer nearly fills the screen; answers are closed by default, so this is
 accepted. No layout change. Other widths, dark theme and other lessons were not re-captured.
+
+## Round 3 (full re-capture after the content change)
+Re-captured all 12 page types plus the reader drawing at 390, 834 and 1440 px in light and dark,
+and opened them as side-by-side sheets. Long pages such as the glossary and formula sheet were
+judged on layout at reduced size, not line by line.
+
+| Finding | Fix |
+|---|---|
+| Rank fusion bars covered their own labels on a phone | Label column widened |
+| Cost bars covered labels on two lessons; "budget" clipped | Label columns widened |
+| "100%" axis label clipped on two charts | Left margin widened |
+| Lethal trifecta labels collided and clipped on a phone | State moved to a second line |
+| Tenant chart caption clipped | Caption shortened |
+
+`tests/e2e/charts.spec.ts` now fails if chart text on a phone is clipped or collides. The changed
+charts were re-captured and opened at 390 px light and 1440 px dark.
+
+Still open: on a phone the zoom buttons can sit over a box in a drawing. They stay because they
+are the single-finger alternative to pinching.

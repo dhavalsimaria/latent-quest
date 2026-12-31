@@ -1,0 +1,142 @@
+---
+import { RankPlate } from '../components/ui/RankPlate';
+import { Ruler } from '../components/ui/Ruler';
+import { Seal } from '../components/ui/Seal';
+import { theme } from '../config/site';
+import Layout from '../layouts/Layout.astro';
+
+const KINDS = ['service', 'store', 'model', 'queue', 'actor', 'guard', 'external'];
+const tokens = Object.keys(theme.light);
+---
+
+<Layout title="Styleguide" description="Tokens, type, components and diagram primitives.">
+  <div class="wrap sg">
+    <header class="lesson-head">
+      <p class="label">The architect's drafting table</p>
+      <h1>Styleguide</h1>
+      <p class="lede">
+        Ink, paper and one signal colour. Use the switch in the header to check both themes.
+      </p>
+    </header>
+
+    <section class="section" aria-labelledby="sg-colour">
+      <h2 id="sg-colour">Colour</h2>
+      <ul class="swatches">
+        {tokens.map((t) => (
+          <li>
+            <svg viewBox="0 0 10 6" preserveAspectRatio="none" aria-hidden="true">
+              <rect width="10" height="6" fill={`var(--${t})`} />
+            </svg>
+            <span class="mono">{t}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="muted">
+        Data, control, guard and store appear only in diagrams and charts, always with a second cue.
+      </p>
+    </section>
+
+    <section class="section" aria-labelledby="sg-type">
+      <h2 id="sg-type">Type</h2>
+      <p class="sg-h1">Fraunces for headings</p>
+      <p class="sg-h2">A ratio of 1.25 between steps</p>
+      <p>
+        IBM Plex Sans for reading, held to about 68 characters so a paragraph on idempotent retries
+        or quorum reads stays comfortable.
+      </p>
+      <p class="mono">IBM Plex Mono · p̂ = 130 / 139 · XP 1,245 · SE(Δ)</p>
+      <p class="label">A label</p>
+    </section>
+
+    <section class="section" aria-labelledby="sg-controls">
+      <h2 id="sg-controls">Controls</h2>
+      <div class="presets">
+        <button type="button" class="btn">
+          Primary
+        </button>
+        <button type="button" class="btn" data-variant="line">
+          Secondary
+        </button>
+        <button type="button" class="tool">
+          Tool
+        </button>
+        <span class="verdict" data-ok="true">
+          passes
+        </span>
+        <span class="verdict" data-ok="false">
+          fails
+        </span>
+      </div>
+      <label class="label" for="sg-range">
+        Slider
+      </label>
+      <input id="sg-range" type="range" />
+      <label class="label" for="sg-field">
+        Field
+      </label>
+      <input id="sg-field" class="field" placeholder="Search the glossary" />
+    </section>
+
+    <section class="section" aria-labelledby="sg-progress">
+      <h2 id="sg-progress">Ruler, seals and rank plates</h2>
+      <Ruler done={5} total={12} label="Example progress" />
+      <p class="mono">5 of 12</p>
+      <div class="presets">
+        <Seal mark="FR" name="First Retrieval" />
+        <Seal mark="DH" name="Drift Hunter" />
+        <Seal mark="BS" name="Boss Slayer" locked />
+        <RankPlate numeral="I" name="Prompt Apprentice" />
+        <RankPlate numeral="IV" name="Agent Wrangler" />
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="sg-diagram">
+      <h2 id="sg-diagram">Diagram primitives</h2>
+      <div class="drafting widget sg-nodes">
+        {KINDS.map((k) => (
+          <div class="flow-node" data-kind={k}>
+            <span class="kind">{k}</span>
+            <span>Example {k}</span>
+          </div>
+        ))}
+      </div>
+      <p class="legend">
+        <span data-style="sync">request</span>
+        <span data-style="data">data</span>
+        <span data-style="control">control</span>
+        <span data-style="async">asynchronous</span>
+      </p>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .swatches {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.9rem;
+    margin-block: 1rem;
+  }
+  .swatches svg {
+    width: 100%;
+    height: 3.5rem;
+    border: 1px solid var(--rule-strong);
+  }
+  .sg-h1 {
+    font: 560 var(--step-4) / 1.1 var(--font-serif);
+  }
+  .sg-h2 {
+    font: 560 var(--step-2) / 1.2 var(--font-serif);
+  }
+  .sg-nodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-block: 1rem;
+  }
+  .section > * + * {
+    margin-top: 0.8rem;
+  }
+</style>

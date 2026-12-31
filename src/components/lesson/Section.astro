@@ -1,0 +1,25 @@
+---
+import type { SectionKey } from '../../lib/progress/types';
+import { SECTION_TITLES } from './titles';
+
+interface Props {
+  key: SectionKey;
+  brief?: string;
+}
+const { key, brief } = Astro.props;
+---
+
+<section class="section" id={key} data-section={key} aria-labelledby={`h-${key}`}>
+  <div class="section-head">
+    <h2 id={`h-${key}`}>{SECTION_TITLES[key]}</h2>
+    {brief && (
+      <button type="button" class="tool no-print" data-interview aria-pressed="false">
+        Explain it like an interview
+      </button>
+    )}
+  </div>
+  {brief && <p class="short-answer">{brief}</p>}
+  <div class="section-body">
+    <slot />
+  </div>
+</section>

@@ -1,0 +1,83 @@
+---
+import TopicProgress from '../components/islands/TopicProgress';
+import { site } from '../config/site';
+import { laterTopics, topics } from '../config/topics';
+import Layout from '../layouts/Layout.astro';
+import { getModules, moduleHref, moduleKey } from '../lib/catalogue';
+import { TOPIC_IDS } from '../lib/progress/types';
+
+const all = await getModules();
+const widgets = all.reduce((n, m) => n + m.data.diagrams.length, 0);
+---
+
+<Layout>
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <p class="label">Field notebook for software engineers</p>
+        <h1>
+          Know why it exists,
+          <br />
+          and how it breaks.
+        </h1>
+        <p class="lede">
+          {site.name} teaches applied-AI architecture the way a design review tests it: operate the
+          drawing, work the numbers, then say the answer out loud.
+        </p>
+      </div>
+      <dl class="title-block">
+        <div>
+          <dt class="label">Modules</dt>
+          <dd>{all.length}</dd>
+        </div>
+        <div>
+          <dt class="label">Drawings to operate</dt>
+          <dd>{widgets}</dd>
+        </div>
+        <div>
+          <dt class="label">Accounts needed</dt>
+          <dd>0</dd>
+        </div>
+      </dl>
+    </header>
+    <section aria-labelledby="sets-h">
+      <h2 id="sets-h">Drawing sets</h2>
+      <div class="sets">
+        {TOPIC_IDS.map((id) => {
+          const modules = all
+            .filter((m) => m.data.topic === id)
+            .map((m) => ({
+              key: moduleKey(id, m.data.order),
+              href: moduleHref(m),
+              title: m.data.title,
+            }));
+          return (
+            <article class="plate set">
+              <p class="set-letter" aria-hidden="true">
+                {topics[id].sheet}
+              </p>
+              <div>
+                <h3>
+                  <a href={`/topics/${id}`}>{topics[id].title}</a>
+                </h3>
+                <p class="muted">{topics[id].blurb}</p>
+                <TopicProgress client:load title={topics[id].short} modules={modules} />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+    <section class="later" aria-labelledby="later-h">
+      <h2 id="later-h">On the drawing board</h2>
+      <ul>
+        {laterTopics.map((name) => (
+          <li>
+            <span>{name}</span>
+            <span class="label">Locked · coming soon</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Layout>

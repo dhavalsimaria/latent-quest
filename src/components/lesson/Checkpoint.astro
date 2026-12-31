@@ -1,0 +1,9 @@
+---
+import Quiz from '../islands/Quiz';
+import Section from './Section.astro';
+const { data, moduleKey } = Astro.locals.lesson!;
+---
+
+<Section key="quiz">
+  <Quiz client:load moduleKey={moduleKey} questions={data.quiz} />
+</Section>

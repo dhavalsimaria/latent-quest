@@ -1,0 +1,5 @@
+#!/bin/sh
+# Secret scan on staged files (BRIEF 10A.6). Set up by `npm install` via the prepare script.
+files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$files" ] && exit 0
+git diff --cached --name-only --diff-filter=ACM -z | xargs -0 npx --no-install secretlint --no-glob

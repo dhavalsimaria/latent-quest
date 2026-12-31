@@ -1,0 +1,120 @@
+{
+  "@axe-core/playwright": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors.",
+    "devOnly": true
+  },
+  "axe-core": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors.",
+    "devOnly": true
+  },
+  "eslint-plugin-no-unsanitized": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors.",
+    "devOnly": true
+  },
+  "lightningcss": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-android-arm64": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-darwin-arm64": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-darwin-x64": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-freebsd-x64": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-linux-arm-gnueabihf": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-linux-arm64-gnu": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-linux-arm64-musl": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-linux-x64-gnu": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-linux-x64-musl": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-win32-arm64-msvc": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "lightningcss-win32-x64-msvc": {
+    "licence": "MPL-2.0",
+    "reason": "MPL-2.0 is file-level copyleft. Build or test tool only; unmodified; no code from it is shipped to visitors. Required by Tailwind v4 (BRIEF 3).",
+    "devOnly": false
+  },
+  "@isaacs/nonrecursive-glob-match": {
+    "licence": "BlueOak-1.0.0",
+    "reason": "Permissive licence outside the named list. Build tooling only.",
+    "devOnly": false
+  },
+  "minimatch": {
+    "licence": "BlueOak-1.0.0",
+    "reason": "Permissive licence outside the named list. Build tooling only.",
+    "devOnly": false
+  },
+  "lru-cache": {
+    "licence": "BlueOak-1.0.0",
+    "reason": "Permissive licence outside the named list. Build tooling only.",
+    "devOnly": false
+  },
+  "sax": {
+    "licence": "BlueOak-1.0.0",
+    "reason": "Permissive licence outside the named list. Build tooling only.",
+    "devOnly": false
+  },
+  "graceful-fs": {
+    "licence": "BlueOak-1.0.0",
+    "reason": "Permissive licence outside the named list. Build tooling only.",
+    "devOnly": false
+  },
+  "common-ancestor-path": {
+    "licence": "BlueOak-1.0.0",
+    "reason": "Permissive licence outside the named list. Build tooling only.",
+    "devOnly": false
+  },
+  "mdn-data": {
+    "licence": "CC0-1.0",
+    "reason": "Permissive licence outside the named list. Build tooling only.",
+    "devOnly": false
+  },
+  "argparse": {
+    "licence": [
+      "Python-2.0",
+      "PSF-2.0"
+    ],
+    "reason": "Python Software Foundation licences are permissive. Lint and scan tooling only.",
+    "devOnly": true
+  }
+}

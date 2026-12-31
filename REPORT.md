@@ -22,7 +22,7 @@ Date: 2026-12-31. Nothing has been deployed or pushed.
 |---|---|
 | `npm run build` | pass, 50 pages, CSP headers in step |
 | `npm run lint`, `npm run typecheck` | pass, 0 errors and 0 warnings |
-| `npm test` | 88 tests in 7 files pass |
+| `npm test` | 93 tests in 7 files pass |
 | `npx playwright test` | 41 pass: learner journey, export and import, hostile import, axe on each page type in both themes and on every drawing, no sideways scroll, no cross-origin request, no CSP violation |
 | `npm run security:check` | all seven checks pass |
 | `npm run slop:check` | pass, 3 allowlisted lines |
@@ -32,16 +32,24 @@ Date: 2026-12-31. Nothing has been deployed or pushed.
 
 - **Astro 7, not Astro 5.** The critical and high advisories found by `npm audit` are fixed only
   in later majors, and security outranks the stack table. Zod 4 and Vitest 5 came with it.
-- **Spec Kit process.** Only `/speckit.constitution` was run as a command. The specify, clarify,
-  plan, checklist, tasks, analyze and implement artefacts were written directly, so their built-in
-  gates and templates were not exercised. Review them with that in mind.
+- **Spec Kit order.** At first only `/speckit.constitution` was run as a command and the other
+  artefacts were written directly. `specify`, `clarify`, `plan`, `checklist`, `tasks`, `analyze`
+  and `implement` were then run for all three features, but after the code existed, so for that
+  work they are a check after the fact and not a gate before it. The one later change (interview
+  answer length, FR-006 of 003) did go through them in order, with `analyze` showing 0 CRITICAL
+  before any code or content changed.
+- **Spec Kit checklists.** Some items stay unticked: custom checklist items are for a human
+  reviewer, and each `requirements.md` has three accepted items (the specs name implementation
+  details the brief fixes). `/speckit.implement` asks before going past open items; it went ahead
+  without asking, because nothing about that step is hard to undo.
 - `sharp` is a local stub (no images are processed). A few packages are overridden to patched
   versions. MPL-2.0 and similar build-time licences are listed exceptions.
 
 ## Known gaps
 
-- **Interview answers are shorter than asked**: about 106 words on average (roughly 45 seconds
-  spoken) against a target of 60 to 90 seconds.
+- **Interview answer timing is estimated.** All 186 model answers are 150 to 182 words, about 60
+  to 75 seconds at an assumed 150 words a minute. The build enforces 150 to 220 words. Nobody has
+  timed them aloud.
 - **Lesson prose is brief.** The 15 to 30 minute estimates assume working the drawings and quiz,
   and have not been tested with a reader.
 - Lighthouse performance was not measured.

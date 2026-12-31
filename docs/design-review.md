@@ -46,3 +46,10 @@ grader ladder and tenant bars readable, drill link underlined.
 - Some connectors in the densest drawings run close together or cross.
 - Text inside several widget charts is small on narrow screens.
 - On the threat-model drawing the sandbox and trusted-system zone boxes overlap slightly.
+
+## After lengthening the interview answers
+
+Opened every answer on the chunking lesson at 390 px and 1440 px (light). The 150 to 180 word
+answers keep a comfortable measure and line spacing, and the rules between them keep questions
+apart. On a phone one answer nearly fills the screen; answers are closed by default, so this is
+accepted. No layout change. Other widths, dark theme and other lessons were not re-captured.

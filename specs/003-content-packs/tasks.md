@@ -21,11 +21,11 @@
 
 ## Phase 5: Speakable interview answers (FR-006, SC-004)
 
-- [ ] T012 [US1] Failing test for the 150 to 220 word rule in tests/unit/content-rules.test.ts
-- [ ] T013 [US1] Add the rule for `InterviewQA.a` (data-model.md) in scripts/content-rules.ts; fixtures in tests/unit/fixtures.ts
-- [ ] T014 [P] [US1] Lengthen answers in src/content/modules/rag/*.mdx to meet data-model.md `InterviewQA.a`
-- [ ] T015 [P] [US2] Lengthen answers in src/content/modules/multi-agent/*.mdx to meet data-model.md `InterviewQA.a`
-- [ ] T016 [P] [US3] Lengthen answers in src/content/modules/golden-dataset/*.mdx to meet data-model.md `InterviewQA.a`
-- [ ] T017 Update REPORT.md and README.md; run every quality gate
+- [x] T012 [US1] Failing test for the 150 to 220 word rule in tests/unit/content-rules.test.ts
+- [x] T013 [US1] Add the rule for `InterviewQA.a` (data-model.md) in scripts/content-rules.ts; fixtures in tests/unit/fixtures.ts
+- [x] T014 [P] [US1] Lengthen answers in src/content/modules/rag/*.mdx to meet data-model.md `InterviewQA.a`
+- [x] T015 [P] [US2] Lengthen answers in src/content/modules/multi-agent/*.mdx to meet data-model.md `InterviewQA.a`
+- [x] T016 [P] [US3] Lengthen answers in src/content/modules/golden-dataset/*.mdx to meet data-model.md `InterviewQA.a`
+- [x] T017 Update REPORT.md and README.md; run every quality gate
 
 Order: T012, T013, then T014 to T016, then T017.

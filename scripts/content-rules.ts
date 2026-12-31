@@ -33,6 +33,16 @@ export function checkOrder(body: string, needsFormulae: boolean): string[] {
     : [`sections must be "${expected.join(' ')}", found "${found.join(' ')}"`];
 }
 
+/** 60 to 90 seconds at about 150 spoken words a minute. */
+export function checkAnswers(qa: readonly { a: string }[]): string[] {
+  return qa.flatMap(({ a }, i) => {
+    const words = a.trim().split(/\s+/).length;
+    return words >= 150 && words <= 220
+      ? []
+      : [`interview answer ${i + 1} has ${words} words, needs 150 to 220`];
+  });
+}
+
 export interface ModuleFile {
   path: string;
   data: ModuleData;
@@ -70,7 +80,7 @@ export function readModules(): { modules: ModuleFile[]; errors: string[] } {
 }
 
 export function checkModule({ path, data, body }: ModuleFile): string[] {
-  const out = checkOrder(body, data.hasFormulae);
+  const out = [...checkOrder(body, data.hasFormulae), ...checkAnswers(data.interviewQA)];
   const prose = stripCode(body);
   const blocks = [...prose.matchAll(/<DiagramBlock id="([\w-]+)"/g)].map((m) => m[1]!);
   const widgets = data.formulae.flatMap((f) => (f.widget ? [f.widget] : []));

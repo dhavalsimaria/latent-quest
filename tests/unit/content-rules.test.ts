@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkOrder } from '../../scripts/content-rules';
+import { checkAnswers, checkOrder } from '../../scripts/content-rules';
 
 const body = (tags: string[]) => tags.map((t) => `<${t}>\n\ntext\n\n</${t}>`).join('\n\n');
 const ALL = [
@@ -32,5 +32,14 @@ describe('section order (BRIEF section 4)', () => {
   });
   it('ignores tags quoted in code', () => {
     expect(checkOrder(`${body(ALL)}\n\n\`\`\`txt\n<Problem>\n\`\`\``, true)).toEqual([]);
+  });
+});
+
+describe('spoken answer length (BRIEF section 4: about 60 to 90 seconds)', () => {
+  const qa = (words: number) => [{ a: Array.from({ length: words }, () => 'word').join(' ') }];
+  it.each([150, 220])('accepts %i words', (n) => expect(checkAnswers(qa(n))).toEqual([]));
+  it.each([149, 221])('rejects %i words', (n) => expect(checkAnswers(qa(n))).toHaveLength(1));
+  it('names the answer that fails', () => {
+    expect(checkAnswers([...qa(150), ...qa(10)])[0]).toContain('answer 2 has 10 words');
   });
 });

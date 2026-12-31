@@ -186,15 +186,15 @@ function Curve({
   label: string;
   markX: number;
 }) {
-  const x = scaleLinear([1, Math.max(2, xMax)], [40, 405]);
+  const x = scaleLinear([1, Math.max(2, xMax)], [58, 405]);
   const y = scaleLinear([0, 1], [170, 12]);
   const xs = Array.from({ length: Math.max(2, xMax) }, (_, i) => i + 1);
   return (
     <svg className="chart" viewBox="0 0 420 205" role="img" aria-label={label}>
       {y.ticks(4).map((t) => (
         <g key={t}>
-          <line className="axis" x1="40" x2="405" y1={y(t)} y2={y(t)} />
-          <text x="34" y={y(t) + 4} textAnchor="end">
+          <line className="axis" x1="58" x2="405" y1={y(t)} y2={y(t)} />
+          <text x="52" y={y(t) + 4} textAnchor="end">
             {pct(t, 0)}
           </text>
         </g>
@@ -211,7 +211,7 @@ function Curve({
         />
       ))}
       <line className="mark" x1={x(markX)} x2={x(markX)} y1="12" y2="170" />
-      <text x="40" y="188">
+      <text x="58" y="188">
         1
       </text>
       <text x="405" y="188" textAnchor="end">
@@ -338,7 +338,7 @@ export function Trifecta({ onInput, onPreset }: WidgetProps) {
   const circles = [
     [165, 90, 'private data', 110, 30],
     [255, 90, 'untrusted content', 312, 30],
-    [210, 160, 'external sending', 210, 252],
+    [210, 160, 'external sending', 210, 238],
   ] as const;
   return (
     <Frame
@@ -382,7 +382,12 @@ export function Trifecta({ onInput, onPreset }: WidgetProps) {
           <g key={name}>
             <circle className={on[i] ? 'area' : 'axis'} cx={cx} cy={cy} r="70" />
             <circle className="axis" cx={cx} cy={cy} r="70" />
-            <text x={tx} y={ty} textAnchor="middle">{`${name} · ${on[i] ? 'on' : 'off'}`}</text>
+            <text x={tx} y={ty} textAnchor="middle">
+              {name}
+              <tspan x={tx} dy="20">
+                {on[i] ? 'on' : 'off'}
+              </tspan>
+            </text>
           </g>
         ))}
         {count === 3 && (
@@ -521,7 +526,7 @@ export function Tokens({ onInput, onPreset }: WidgetProps) {
     inPrice: 3,
     outPrice: 15,
   });
-  const x = scaleLinear([0, Math.max(r.cost, budget, single.cost)], [0, 300]);
+  const x = scaleLinear([0, Math.max(r.cost, budget, single.cost)], [0, 220]);
   return (
     <Frame
       title="Token multiplication"
@@ -601,14 +606,14 @@ export function Tokens({ onInput, onPreset }: WidgetProps) {
             <text x="4" y={30 + i * 40}>
               {name}
             </text>
-            <rect className={cls} x="90" y={16 + i * 40} height="20" width={x(v)} />
-            <text x={96 + x(v)} y={30 + i * 40}>
+            <rect className={cls} x="130" y={16 + i * 40} height="20" width={x(v)} />
+            <text x={136 + x(v)} y={30 + i * 40}>
               {v.toFixed(2)}
             </text>
           </g>
         ))}
-        <line className="mark" x1={90 + x(budget)} x2={90 + x(budget)} y1="6" y2="94" />
-        <text x={90 + x(budget)} y="106" textAnchor="middle">
+        <line className="mark" x1={130 + x(budget)} x2={130 + x(budget)} y1="6" y2="94" />
+        <text x={130 + x(budget)} y="106" textAnchor="middle">
           budget
         </text>
       </svg>

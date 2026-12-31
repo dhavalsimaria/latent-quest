@@ -592,7 +592,7 @@ export function TenantSample({ onInput, onPreset }: WidgetProps) {
           />
         ))}
         <text x="6" y="176">
-          one bar per tenant (first 100), height grows with cases
+          one bar per tenant (first 100)
         </text>
       </svg>
     </Frame>

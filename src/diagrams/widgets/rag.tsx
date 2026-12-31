@@ -303,7 +303,7 @@ export function Rrf({ onInput, onPreset }: WidgetProps) {
   const lists = [dense ? place(DENSE, denseRank) : [], sparse ? place(SPARSE, sparseRank) : []];
   const result = rrf(lists, k);
   const hit = dense && sparse && result[0]?.doc === TARGET;
-  const x = scaleLinear([0, result[0]?.score ?? 1], [0, 200]);
+  const x = scaleLinear([0, result[0]?.score ?? 1], [0, 125]);
   const after = (name: string, change: () => void) => {
     onInput(name);
     change();
@@ -380,12 +380,12 @@ export function Rrf({ onInput, onPreset }: WidgetProps) {
             <text x="6" y={24 + i * 30}>{`${i + 1}. ${r.doc}`}</text>
             <rect
               className={r.doc === TARGET ? 'hot' : 'bar-a'}
-              x="150"
+              x="225"
               y={12 + i * 30}
               height="16"
               width={x(r.score)}
             />
-            <text x={156 + x(r.score)} y={24 + i * 30}>
+            <text x={231 + x(r.score)} y={24 + i * 30}>
               {r.score.toFixed(4)}
             </text>
           </g>
@@ -553,12 +553,12 @@ export function CostFunnel({ onInput, onPreset }: WidgetProps) {
             </text>
             <rect
               className={i === 3 ? 'hot' : 'bar-a'}
-              x="115"
+              x="170"
               y={12 + i * 34}
               height="20"
-              width={bar(v) * 0.85}
+              width={bar(v) * 0.62}
             />
-            <text x={121 + bar(v) * 0.85} y={26 + i * 34}>
+            <text x={176 + bar(v) * 0.62} y={26 + i * 34}>
               {Math.round(v)}
             </text>
           </g>

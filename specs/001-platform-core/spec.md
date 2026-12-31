@@ -73,6 +73,8 @@ Glossary page with search and A-Z grouping; command palette (Ctrl/⌘+K); `?` sh
 - **SC-002** Zero cross-origin requests and zero CSP violations in the end-to-end journey.
 - **SC-003** Zero serious or critical axe violations on every page type in both themes.
 - **SC-004** A learner's RAG M1 progress is identical after reload.
+- **SC-005** Target, not a gate: Lighthouse performance of at least 90 for the module reader on a
+  mobile profile (BRIEF 10). Not measured in v1; listed in REPORT.md.
 
 ## Assumptions
 
@@ -94,3 +96,6 @@ Glossary page with search and A-Z grouping; command palette (Ctrl/⌘+K); `?` sh
 - Q: Where does `frame-ancestors` go? → A: Headers only; browsers ignore it in meta tags.
 - Q: What are "stored totals"? → A: There are none. Only the event log is stored; exports carry
   an informational `xp` and `badges` that import ignores.
+- Q (`/speckit-clarify`): Is there a performance target that acceptance depends on? → A: BRIEF 10
+  names Lighthouse 90 on the mobile module reader as a target, not a Definition of Done item.
+  Recorded as SC-005.

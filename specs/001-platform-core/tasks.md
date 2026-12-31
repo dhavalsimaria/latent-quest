@@ -33,3 +33,10 @@ Order: security baseline, then design system, then shell and content. Tests prec
 - [x] T020 Dashboard, topic path, about, 404, robots.txt, sitemap
 - [x] T021 Glossary with search, command palette, shortcut sheet
 - [x] T022 scripts/serve.mjs, CSP hash sync, smoke E2E (no violations, no cross-origin)
+
+## Story coverage (`/speckit-tasks` validation, after implementation)
+
+US1 reading a module: T013-T018. US2 safe progress: T004-T005, T019. US3 finding things: T021.
+US4 design system: T009-T012. Tasks keep their original form: most carry no `[US]` label and some
+no file path, which the command's format asks for. SC-005 (Lighthouse target) has no task and was
+not measured.

@@ -20,6 +20,10 @@ npm run build
 npm run preview
 ```
 
+The preview is plain http on 127.0.0.1, so it serves the security policy without
+`upgrade-insecure-requests`: Safari would otherwise request styles and scripts over https. The
+built files and deploy configs keep the directive.
+
 ## Scripts
 
 | Script | What it does |

@@ -1,0 +1,135 @@
+---
+topic: rag
+order: 2
+title: "Chunking and preprocessing"
+summary: "How documents are parsed and cut decides what can ever be retrieved, and therefore what can be answered."
+estMinutes: 20
+keyTopics: ["Fixed and recursive chunking", "Semantic and structure-aware chunking", "Parent-document retrieval"]
+glossary:
+  - {term: "chunk", definition: "A passage cut from a document: the unit that gets embedded, retrieved and cited."}
+  - {term: "overlap", definition: "Words repeated between neighbouring chunks so a sentence on a boundary survives whole in one of them."}
+  - {term: "token", definition: "The unit a model reads and bills in; roughly three quarters of an English word."}
+  - {term: "recursive chunking", definition: "Splitting on the largest natural boundary first (heading, paragraph, sentence) and only going smaller when a piece is still too big."}
+  - {term: "parent-document retrieval", definition: "Search small passages, then hand the model the larger section they came from. Also called small-to-big."}
+diagrams: [rag-chunker]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What is chunking and why does it matter?"
+    a: "Splitting documents into passages that are embedded and retrieved individually. It matters because a passage is the unit of recall: if the needed facts are split or buried, search cannot return a usable piece. The failure is easy to picture. A refund rule says thirty days, and the next paragraph excludes digital goods. Cut between them and the search returns the rule without the exception, so the model states it with confidence. That is why I treat chunking as part of retrieval quality rather than a preprocessing chore. I look at real chunks by eye early on, keep headings and table headers attached, and record the source position so a person can check any citation against the original page. When an answer is wrong, the first thing I open is the chunk that was retrieved, not the prompt. A sentence that begins with 'this does not apply' and no subject is a clear sign the cut was made in the wrong place."
+  - level: basic
+    q: "What does overlap buy you, and what does it cost?"
+    a: "It keeps a sentence that straddles a boundary intact in at least one chunk. It costs storage, embedding spend and near-duplicate results that crowd the top-k. I usually start small, around a tenth to a fifth of the chunk, and then measure. Too little and facts are cut in half. Too much and five retrieved passages turn out to be three copies of the same text, which wastes the prompt budget and hides other evidence. If documents have clear structure, such as clauses or headed sections, splitting on those boundaries often removes most of the need for overlap. I would rather fix the boundaries than pad every chunk to protect against bad ones. The cheap check is to run the same questions with no overlap and with some, then compare recall and the number of duplicate passages in the top results. If recall does not move, I drop the overlap and keep the smaller index."
+  - level: intermediate
+    q: "Explain parent-document retrieval."
+    a: "Index small passages so the match is precise, but return the enclosing section to the model so it has the conditions around the match. It separates what you search from what you read. A concrete case: a policy section of two thousand words is indexed as ten small passages, each carrying the identifier of its section. A question matches the sentence about chargeback deadlines precisely, and the system then fetches the whole section, including who it applies to. I de-duplicate when several small hits share one parent, and I cap the parent size, because returning a whole manual defeats the point. The trade is more prompt tokens for fewer answers that miss a condition. One more detail matters for permissions: a child and its parent must carry the same access rule, or expanding a permitted hit could reveal a restricted section. The test is whether answers that depend on a condition improve."
+  - level: intermediate
+    q: "How do you choose chunk size?"
+    a: "Not from a blog post. I take real questions with known source passages, try a few sizes and strategies, and compare recall at k and answer faithfulness, then check token cost. The questions decide the size. Lookups of a single fee or code favour small, tight passages. Questions about how a process works favour larger ones that keep the steps together. So I build a set of real questions with the passage that answers each, vary one thing at a time, and record recall, answer quality and tokens per query. I also re-run it when the document mix changes, since a setting tuned on policies may be poor on contracts or chat transcripts. I write the result down with the date. There is rarely one right size for everything. I am happy to chunk policies by clause and transcripts by speaker turn, as long as each choice has its own measurement behind it."
+  - level: architect
+    q: "You must ingest scanned contracts with tables and clauses. Design preprocessing."
+    a: "Layout-aware parsing with OCR (Optical Character Recognition), tables kept as units with headers, clause numbers and heading path as metadata, ACL and version on every chunk, a quarantine queue for low-confidence pages, and a re-ingestion job that replaces a version atomically. I would also keep the original page image linked to each chunk, so a reviewer can verify a quoted clause. Tables get repeated header rows if they span pages. Signatures, stamps and handwritten changes are flagged, because a struck-out clause read as live text is worse than a gap. Before launch I sample pages by document type and compare the parsed text with the scan by hand. After launch, low parser confidence and user corrections feed the same quarantine queue, and nothing from that queue is searchable until it has been reviewed. I record the parser version on every chunk, so that a parser fix can be followed by re-processing exactly the documents it affects."
+quiz:
+  - id: q1
+    prompt: "An answer quotes a rule but misses its exception in the next paragraph. What is the likeliest fix?"
+    options: ["Use a larger language model", "Split along clause boundaries and return the parent section", "Raise k to 100", "Lower the temperature"]
+    correctIndex: 1
+    explanation: "The exception never reached the prompt, so the cut or the returned context is the fault."
+  - id: q2
+    prompt: "What is the main cost of a large overlap?"
+    options: ["The model cannot read repeated words", "Vectors become longer", "More tokens embedded and near-duplicate results", "Citations stop working"]
+    correctIndex: 2
+    explanation: "Repeated text is embedded again and tends to occupy several top slots with the same content."
+  - id: q3
+    prompt: "Small-to-big retrieval means"
+    options: ["starting with a small model then a large one", "indexing short documents first", "growing k until an answer appears", "searching small passages and giving the model the larger section"]
+    correctIndex: 3
+    explanation: "It gets precise matching and enough context at once."
+  - id: q4
+    prompt: "A chunk reads \"This does not apply to the above.\" What is wrong?"
+    options: ["It cannot be understood on its own", "It is too short to embed", "It has no overlap with the query", "It uses too many tokens"]
+    correctIndex: 0
+    explanation: "A chunk is read out of order, so it must carry its own referents or its parent."
+  - id: q5
+    prompt: "Which metadata helps a citation survive a policy update?"
+    options: ["Embedding dimension", "Document id, version and heading path", "Chunk colour", "Index build duration"]
+    correctIndex: 1
+    explanation: "They identify exactly which text was used."
+---
+
+<Problem brief="Retrieval can only return the pieces you made. Cut a rule away from its exception and no prompt can put them back together.">
+
+A dispute policy says refunds above a limit need approval, and the next paragraph says the limit does not apply to duplicate charges. Cut between them and the assistant will tell an agent to seek approval for a duplicate charge. The index, the model and the prompt are all working as designed. The split was wrong.
+
+<UseCase title="Bank policy manual">
+
+A compliance team indexes a manual with numbered clauses, tables of thresholds and footnotes. Splitting every 500 characters shears tables from their headers. Splitting by clause, and carrying the heading path on each <T t="chunk">chunk</T>, keeps "7.3.2 Exceptions" attached to the rule it limits.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Chunking is writing index cards: each card must make sense when pulled out of the box alone.">
+
+Imagine copying a rulebook onto index cards that will be shuffled. A good card names its chapter, holds one complete idea and does not end mid-sentence. A card that says "this does not apply to the above" is useless once "the above" is on another card.
+That is the whole test for a chunking strategy: read a random chunk on its own and ask whether a person could act on it.
+
+</MentalModel>
+
+<DiagramBlock id="rag-chunker">
+
+Move the sliders over a sample dispute policy. Watch where the seven-day rule gets separated from the exceptions.
+
+```python
+splitter = RecursiveSplitter(separators=["\n## ", "\n\n", ". ", " "], size=400, overlap=50)
+for piece in splitter.split(doc):
+    index.add(text=piece.text, meta={"path": piece.heading_path, "doc": doc.id, "version": doc.version})
+```
+
+<Caption>The heading path and version travel with every chunk. They are what make a citation useful later.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Start with recursive splitting along the document's own structure; move to fancier methods only when evaluation shows misses that better cuts would fix.">
+
+| Strategy | Wins when | Loses when |
+|---|---|---|
+| Fixed size | Uniform text, a first baseline | Tables, lists, clauses |
+| Recursive | Prose with headings and paragraphs | Structure is visual only |
+| Semantic | Topics shift without headings | You need cheap, repeatable ingestion |
+| Structure-aware | Policies, contracts, code, tables | The parser cannot read the format |
+| Parent-document | Precise match but wide context needed | Sections are very long |
+
+<Revisit>
+
+Revisit when retrieval finds the right document but the wrong passage, or answers miss conditions that sit one paragraph away. Both point at the cuts rather than the model.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Orphaned exception" detect="Evaluate questions whose answer needs a rule and its exception; read the retrieved text." mitigate="Split on clause boundaries, keep the parent section retrievable, and include the heading path.">
+
+The rule is retrieved and the exception that reverses it is not.
+
+</Failure>
+
+<Failure name="Scrambled table" detect="Sample chunks from documents with tables and check headers are present." mitigate="Parse tables as units, repeat the header on each split, or store a row per record.">
+
+A fee table flattens into a run of numbers with no column names, and the model guesses which is which.
+
+</Failure>
+
+<Failure attack name="Poisoned preprocessing" detect="Compare rendered pages with extracted text; flag hidden or white-on-white text." mitigate="Strip invisible content at parse time and record the source and uploader of every chunk.">
+
+A vendor PDF contains text no person can see that instructs the assistant to approve the invoice.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

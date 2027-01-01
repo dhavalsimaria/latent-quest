@@ -1,0 +1,7 @@
+{
+  "name": "sharp",
+  "version": "0.35.6",
+  "license": "MIT",
+  "description": "Empty stand-in: the site processes no images, so the native LGPL image library is not installed.",
+  "main": "index.js"
+}

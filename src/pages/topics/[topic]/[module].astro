@@ -1,0 +1,143 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import Caption from '../../../components/lesson/Caption.astro';
+import Checkpoint from '../../../components/lesson/Checkpoint.astro';
+import DiagramBlock from '../../../components/lesson/DiagramBlock.astro';
+import Failure from '../../../components/lesson/Failure.astro';
+import FailureModes from '../../../components/lesson/FailureModes.astro';
+import Formulae from '../../../components/lesson/Formulae.astro';
+import InterviewQA from '../../../components/lesson/InterviewQA.astro';
+import MentalModel from '../../../components/lesson/MentalModel.astro';
+import Problem from '../../../components/lesson/Problem.astro';
+import Revisit from '../../../components/lesson/Revisit.astro';
+import T from '../../../components/lesson/T.astro';
+import TradeOffs from '../../../components/lesson/TradeOffs.astro';
+import UseCase from '../../../components/lesson/UseCase.astro';
+import { SECTION_TITLES } from '../../../components/lesson/titles';
+import ModuleRail from '../../../components/islands/ModuleRail';
+import { topics } from '../../../config/topics';
+import Layout from '../../../layouts/Layout.astro';
+import { getModules, moduleKey, moduleSlug, sectionsFor } from '../../../lib/catalogue';
+
+export async function getStaticPaths() {
+  const all = await getModules();
+  return all.map((entry) => ({
+    params: { topic: entry.data.topic, module: moduleSlug(entry) },
+    props: {
+      entry,
+      next: all.find(
+        (m) => m.data.topic === entry.data.topic && m.data.order === entry.data.order + 1,
+      ),
+      total: all.filter((m) => m.data.topic === entry.data.topic).length,
+    },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'modules'>;
+  next: CollectionEntry<'modules'> | undefined;
+  total: number;
+}
+const { entry, next, total } = Astro.props;
+const data = entry.data;
+const key = moduleKey(data.topic, data.order);
+const sections = sectionsFor(entry);
+// Widgets inside the formula section are not "diagram section" openers.
+const inBlocks = [...(entry.body ?? '').matchAll(/<DiagramBlock id="([\w-]+)"/g)].map((m) => m[1]!);
+Astro.locals.lesson = { moduleKey: key, diagramIds: inBlocks, data };
+const { Content } = await render(entry);
+const components = {
+  Caption,
+  Checkpoint,
+  DiagramBlock,
+  Failure,
+  FailureModes,
+  Formulae,
+  InterviewQA,
+  MentalModel,
+  Problem,
+  Revisit,
+  T,
+  TradeOffs,
+  UseCase,
+};
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+---
+
+<Layout title={`${data.title} (${topics[data.topic].short})`} description={data.summary}>
+  <div class="progress-rail">
+    <ModuleRail client:load moduleKey={key} topic={data.topic} sections={sections.length} />
+  </div>
+  <article class="wrap" data-module={key}>
+    <header class="lesson-head">
+      <p class="label">
+        <a href={`/topics/${data.topic}`}>{topics[data.topic].short}</a> · sheet {data.order} of{' '}
+        {total} · about {data.estMinutes} minutes
+      </p>
+      <h1>{data.title}</h1>
+      <p class="lede">{data.summary}</p>
+      <p class="mono muted">{data.keyTopics.join(' / ')}</p>
+    </header>
+    <div class="reader">
+      <nav class="reader-nav no-print" aria-label="Sections in this module">
+        <ol>
+          {sections.map((s, i) => (
+            <li>
+              <a href={`#${s}`} data-n={i + 1}>
+                <span class="tick-mark" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span>{SECTION_TITLES[s]}</span>
+                <span class="sr-only" />
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div>
+        <Content components={components} />
+        {data.volatileFacts.length > 0 && (
+          <aside class="volatile" aria-label="Facts that change quickly">
+            {data.volatileFacts.map((v) => (
+              <p>
+                <strong>Check before your interview, as of {v.asOf}:</strong> {v.fact}
+              </p>
+            ))}
+          </aside>
+        )}
+        <div class="lesson-end no-print">
+          {next ? (
+            <a class="btn" href={`/topics/${data.topic}/${moduleSlug(next)}`}>
+              Next module: {next.data.title}
+            </a>
+          ) : (
+            <a class="btn" href={`/topics/${data.topic}`}>
+              Back to the {topics[data.topic].short} path
+            </a>
+          )}
+        </div>
+      </div>
+      <aside class="margin-notes" aria-label="Definitions in this module" tabindex="0">
+        <p class="label">Margin notes</p>
+        <dl>
+          {data.glossary.map((g) => (
+            <>
+              <dt>
+                <a href={`/glossary#${slug(g.term)}`} data-term={g.term}>
+                  {g.term}
+                </a>
+              </dt>
+              <dd>
+                {g.fullForm && <em>{g.fullForm}. </em>}
+                {g.definition}
+              </dd>
+            </>
+          ))}
+        </dl>
+      </aside>
+    </div>
+  </article>
+  <script>
+    import '../../../scripts/reader';
+  </script>
+</Layout>

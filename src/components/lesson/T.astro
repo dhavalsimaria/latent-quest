@@ -1,0 +1,13 @@
+---
+const { t } = Astro.props;
+const entry = Astro.locals.lesson!.data.glossary.find((g) => g.term === t)!;
+const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+---
+
+<a class="term" href={`/glossary#${slug}`} data-term={t}>
+  <slot />
+  <span class="tip" role="tooltip">
+    {entry.fullForm ? `${entry.fullForm}. ` : ''}
+    {entry.definition}
+  </span>
+</a>

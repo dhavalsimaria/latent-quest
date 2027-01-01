@@ -1,0 +1,134 @@
+---
+topic: multi-agent
+order: 3
+title: "State, memory and context engineering"
+summary: "What agents share, what they keep, how state survives crashes, and how to keep the context useful."
+estMinutes: 22
+keyTopics: ["Shared vs private state and reducers", "Checkpointing", "Short-term and long-term memory and compaction"]
+glossary:
+  - {term: "state", definition: "The data a run carries between steps."}
+  - {term: "reducer", definition: "A rule for combining updates to one field of shared state."}
+  - {term: "checkpoint", definition: "A saved copy of state that a run can resume from."}
+  - {term: "compaction", definition: "Summarising or dropping old context to stay within limits."}
+  - {term: "long-term memory", definition: "Facts kept beyond one conversation, retrieved when needed."}
+diagrams: [ma-checkpoints]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "Short-term versus long-term memory?"
+    a: "Short-term is the state of the current run. Long-term persists across runs and is retrieved when relevant. The difference is lifetime and trust. Short-term state holds the messages, tool results and plan for this run, and disappears or is archived afterwards. Long-term memory holds things such as a customer's preferred language or a past resolution, and it can quietly shape future behaviour. That makes writing to it a serious act. I decide who may write, store where each entry came from, give it an expiry, and make sure a person can see it and remove it. I also avoid saving everything by default. Most of a conversation is noise, and some of it is personal data that should not be kept at all. So promotion into long-term memory is a deliberate step with its own rules, and what is retrieved later is treated as a note that might be stale, to be checked against the system of record."
+  - level: basic
+    q: "What is a checkpoint?"
+    a: "A saved state after a step, used to resume, inspect or branch a run. Imagine a twenty-step investigation that fails at step eighteen because a service was down. With checkpoints, it resumes from the last saved step instead of paying for the first seventeen again. They also let a person pause the run, inspect what the agent believed, correct it and continue, or branch to try a different choice. The caution is side effects: replaying a step that sent an email sends it twice unless that action is idempotent. Saved state holds sensitive data, so it needs access control and retention. They are useful well beyond crashes. When a user reports a strange outcome, I can load the state just before the bad step and see exactly what the model was given. When I change a prompt, I can replay from that point and compare. I version the state format, because a new release must still be able to read a run that paused yesterday."
+  - level: intermediate
+    q: "What is a reducer for?"
+    a: "To define how concurrent updates combine, such as appending findings instead of overwriting them. When three workers run in parallel and each returns findings, a plain assignment would keep only the last writer's result, and the loss would be silent. A reducer states the rule: append to the list, keep the highest risk score, or merge by identifier. I prefer rules that give the same result whatever order the branches finish in, because otherwise runs become hard to reproduce. Where two results genuinely conflict, I keep both with their sources and let a later step or a person resolve it. Without one, many frameworks either reject the concurrent write or let one silently replace the other, depending on how state is defined, so I check the behaviour instead of assuming it. I write a small test where two branches return at once, including the case where one returns nothing, and assert the merged result. It is cheap and it catches a bug that is very hard to see later."
+  - level: intermediate
+    q: "What is context engineering?"
+    a: "Choosing what each call sees: instructions, state, retrieved facts and tool results, ordered and trimmed so the needed information is present and the rest is not. It is a design job as much as a prompting one. A long history full of old tool output makes calls slower, dearer and often worse, because the important line is buried. So I summarise finished work, keep large results outside the context and fetch parts on demand, and give each subagent only what its task needs. The risk in summarising is dropping a constraint, so decisions and limits are kept as structured fields that are always included. I test by inspecting the exact input the model received. Order matters too. I put stable instructions first, which also helps provider caching, and the material most relevant to the current step close to the end, then measure whether that helps. When an agent behaves oddly, I first read the assembled prompt, and often the answer is that the needed fact was never there, or that two instructions contradicted each other."
+  - level: architect
+    q: "Design memory for a support agent used by many customers."
+    a: "Per-tenant and per-user isolation, explicit write policy from trusted events only, provenance and expiry, retrieval scoped by identity, visible to the user and erasable, never treated as authority for actions. Each entry records the customer, the source, the date and why it was kept. Only verified events may write, such as a resolved ticket, never free text that asks to be remembered. Retrieval filters by the authenticated identity before anything reaches the model, so one customer's history cannot surface for another. Memory informs tone and context, but a refund or limit is always checked against the system of record. Erasure requests remove entries and derived summaries, and I test that they do. I would keep the memory small and structured, such as preferred channel, open issues and past resolutions, instead of raw transcripts. The user can ask what is remembered and correct it. Support staff can see which memories influenced a reply. I also set a retention period per category, because an old complaint or address quietly steering answers a year later helps nobody."
+quiz:
+  - id: q1
+    prompt: "Two agents append to one list concurrently. What prevents loss?"
+    options: ["A reducer that appends", "A higher temperature", "A longer prompt", "A router"]
+    correctIndex: 0
+    explanation: "It defines how updates merge."
+  - id: q2
+    prompt: "Resuming from a checkpoint avoids"
+    options: ["needing any storage", "repeating completed steps", "all errors", "calling tools ever again"]
+    correctIndex: 1
+    explanation: "Saved results are reused."
+  - id: q3
+    prompt: "A safe source for long-term memory is"
+    options: ["any retrieved web page", "a model's guess", "a verified system event", "an unsigned email"]
+    correctIndex: 2
+    explanation: "Memory persists, so what enters must be trusted."
+  - id: q4
+    prompt: "Compaction risks"
+    options: ["increasing token cost", "breaking tool schemas always", "deleting the database", "dropping a detail that later matters"]
+    correctIndex: 3
+    explanation: "Summaries are lossy."
+  - id: q5
+    prompt: "Bulky evidence is best"
+    options: ["stored outside state and referenced", "copied into every prompt", "kept in the system prompt", "discarded at once"]
+    correctIndex: 0
+    explanation: "It keeps context small and the source citable."
+---
+
+<Problem brief="A long task outlives one model call and sometimes one process. What is remembered, and by whom, decides whether it finishes correctly.">
+
+An investigation runs for ten minutes. The worker restarts at minute eight. Without saved <T t="state">state</T> it starts again, repeats every call and may file twice.
+
+<UseCase title="Multi-day dispute case">
+
+A dispute waits days for a merchant's documents. State is checkpointed; when the upload arrives the run resumes with the earlier findings, not the whole chat history.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A shared case file, each specialist's private notebook, and save points in a game.">
+
+The case file holds agreed facts and references. Notebooks hold working thoughts others do not need. Save points let you return to any moment, and even try a different move from there.
+
+</MentalModel>
+
+<DiagramBlock id="ma-checkpoints">
+
+Follow a crash, a resume and a fork.
+
+```python
+class Case(TypedDict):
+    findings: Annotated[list, operator.add]   # reducer: parallel writes append
+    decision: str                             # last write wins
+```
+
+<Caption>Without a reducer, two parallel workers can overwrite each other.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Keep state small and structured; store bulky evidence outside and pass references.">
+
+| Choice | Wins when | Loses when |
+|---|---|---|
+| Shared state | Agents build one result | Irrelevant detail floods every context |
+| Private state | Isolation and focus | Facts must be re-shared |
+| Full history | Short tasks | Long tasks exceed limits and cost |
+| Compaction | Long tasks | A summary drops the detail that mattered |
+| Long-term memory | Preferences and durable facts | Stale or poisoned entries |
+
+<Revisit>
+
+Revisit memory design when answers cite things that are no longer true, or context size grows with every turn.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Summary loses a constraint" detect="Test long runs for early instructions being honoured late." mitigate="Keep constraints and identifiers in structured fields that are never summarised.">
+
+After <T t="compaction">compaction</T> the agent forgets the customer asked not to be contacted by phone.
+
+</Failure>
+
+<Failure name="Lost update" detect="Assert on merged results in parallel tests." mitigate="Declare reducers for every field written concurrently.">
+
+Two agents write findings at once and one set vanishes.
+
+</Failure>
+
+<Failure attack name="Memory poisoning" detect="Review what gets written to memory and by which source." mitigate="Write only from trusted events, with provenance, expiry and user-visible deletion.">
+
+A hostile email leads the agent to store "payments to this account are pre-approved".
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

@@ -1,0 +1,145 @@
+---
+topic: golden-dataset
+order: 12
+title: "System design drill"
+summary: "Design an evaluation dataset strategy under time pressure, with every formula at hand."
+estMinutes: 25
+keyTopics: ["Decision first", "Sizing, grading and gates", "Governance and upkeep"]
+glossary:
+  - {term: "slice", definition: "A group reported separately."}
+  - {term: "gate", definition: "A rule that decides whether a change ships."}
+  - {term: "provenance", definition: "Where a case and its label came from."}
+  - {term: "non-inferiority", definition: "Not worse than the current system by more than a margin."}
+diagrams: [gd-drill-canvas]
+hasFormulae: true
+formulae:
+  - id: drill-margin
+    latex: "n=\\left\\lceil\\frac{z^2\\,p(1-p)}{E^2}\\right\\rceil"
+    display: "n = ⌈z² × p(1 − p) / E²⌉"
+    spoken: "n equals the ceiling of z squared times p times one minus p over E squared"
+    plainWords: "Cases needed for the margin wanted."
+    worked: "z = 1.96, p = 0.90, E = 0.05: 139."
+    variables:
+      - {symbol: "n", spoken: "n", meaning: "cases needed", example: "139"}
+      - {symbol: "z", spoken: "z", meaning: "confidence score", example: "1.96"}
+      - {symbol: "p", spoken: "p", meaning: "expected pass rate", example: "0.90"}
+      - {symbol: "E", spoken: "E", meaning: "margin of error", example: "0.05"}
+interviewQA:
+  - level: basic
+    q: "What is the first thing you ask?"
+    a: "What decision the set informs and the cost of a wrong output. I ask who acts on the result and what they will do differently. A set that gates releases needs stable cases and clear thresholds; one used to compare vendors needs coverage across their weak points. I ask which mistake costs most, since that decides the slices and the zero-tolerance cases. Then what data is available, who can label it, what privacy rules apply and how much time experts have. Those answers usually fix the design more than any technique does. I also ask what evaluation exists today and why it is not trusted, since that usually reveals the real problem. Then I repeat back the decision, the costly errors and the constraints in two sentences and get agreement. Sometimes the answer is that no decision depends on it yet, and then a small set and a weekly review are enough to start."
+  - level: intermediate
+    q: "How do you choose sizes?"
+    a: "From the margin needed per critical slice, then budget, stating the uncertainty accepted. I show the cost as part of the answer. Each critical slice at a ten-point margin needs about 35 cases, at five points about 139, and two labellers on a share of them adds effort. If the budget does not cover that, the choices are fewer slices, wider uncertainty or cheaper labelling for low-risk parts. I let the owner choose with those trade-offs visible. Safety cases are separate: they are pass or fail, and their number follows the list of threats. Where the plan needs to compare two versions, I size it for the smallest drop worth catching and use the same cases for both, which needs far fewer than two separate samples. I write the chosen margin, confidence level and resulting counts in one table, so the next person can see what was promised and recompute it when the budget changes."
+  - level: intermediate
+    q: "How do you keep it current?"
+    a: "Feed failures in, watch drift, expire time-bound cases and version every change. A set left alone slowly describes last year's product. I put a feed from production failures into a review queue with an owner, check drift indicators monthly and tie policy changes to the cases they affect. Each change creates a new version with a note. A fixed share of effort goes to maintenance, because without it the work happens only after an incident. I also measure how often reviewers find a stale or wrong label, which tells me whether the pace is enough. The owner and the rhythm matter more than the tooling. A short monthly slot for new cases and disputed labels, plus a trigger when policy or product changes, covers most of it. I keep the development part fresh with real failures and rotate held-out cases, so that scores keep meaning something after a year of work against them."
+  - level: architect
+    q: "Budget allows 300 labelled cases. Allocate them."
+    a: "Weight to critical and risky slices with minimum counts, keep a small adversarial zero-tolerance suite, state which slices have wide intervals and grow them from production. For example, 40 adversarial and safety cases that must all pass, then 140 on the single most costly slice, then 35 on each of three important slices, leaving about 15 for a smoke test. That covers 300. I would say clearly that the small slices can only reveal large problems. A portion gets double labelling to check the guideline. As production supplies failures, I add cases where the uncertainty is affecting decisions, and do not spread new effort evenly. I would also reserve a few labels for later, for the surprises that always arrive in the first weeks of real use. I write down the allocation and the reasoning, so that when a slice turns out riskier than expected the change is deliberate. After a release I compare what failed in production with where the cases were placed."
+  - level: architect
+    q: "How would you defend the gate to a sceptical manager?"
+    a: "Show the cost of one bad release, the uncertainty in a simple percentage, and that the rule was agreed before the results. I use their terms. Ninety percent on twenty cases sounds good, yet the true figure could plausibly be near seventy. Then a recent or realistic failure, what it cost and whether the gate would have caught it. The gate takes minutes and blocks only on rules they can read, and there is a documented route to accept a risk when the business chooses to. I also offer to show past decisions it would have changed, which is better evidence than argument. I also concede what the gate cannot do: it tests known risks and will not catch everything, so monitoring and rollback still matter. That honesty usually helps. If the manager still wants it removed, I ask them to own the risk in writing and agree a review date, which keeps the decision visible and reversible without turning it into a fight."
+quiz:
+  - id: q1
+    prompt: "A design answer should begin with"
+    options: ["a labelling tool", "the model brand", "the decision the dataset serves", "the storage bill"]
+    correctIndex: 2
+    explanation: "Everything follows from it."
+  - id: q2
+    prompt: "Critical slices should be"
+    options: ["averaged into the total", "sized and gated on their own", "left to chance", "tested once"]
+    correctIndex: 1
+    explanation: "Their failures matter most."
+  - id: q3
+    prompt: "With a fixed labelling budget you should"
+    options: ["state the uncertainty you are accepting", "claim full coverage", "skip privacy", "drop versioning"]
+    correctIndex: 0
+    explanation: "Honesty about margins."
+  - id: q4
+    prompt: "Time-bound cases should have"
+    options: ["no provenance", "a hidden label", "duplicate copies", "an expiry or review date"]
+    correctIndex: 3
+    explanation: "Truth changes."
+  - id: q5
+    prompt: "The gate rule should be fixed"
+    options: ["after choosing the winner", "by the model", "before the results are seen", "never"]
+    correctIndex: 2
+    explanation: "It prevents moving the bar."
+---
+
+<Problem brief="Asked to design an evaluation set, many people start collecting examples. Start with the decision the set must inform.">
+
+"Design the dataset strategy for an assistant that drafts dispute replies." Without knowing what decision it serves and what a bad reply costs, no size, metric or threshold can be justified.
+
+<UseCase title="Dispute reply drafting">
+
+The set answers one question: may this version draft replies that a person sends. Suites cover policy accuracy, amounts and dates, tone and hostile inputs.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="An exam board: what is being certified, what must be on the paper, how it is marked, who keeps it honest.">
+
+State the decision, list the slices, size the critical ones with the margin formula, choose graders per field, write the <T t="gate">gate</T>, then say how it stays true. The printable formula sheet has every equation on one page.
+
+</MentalModel>
+
+<DiagramBlock id="gd-drill-canvas">
+
+Step through the canvas and then sketch it from memory.
+
+```python
+decision -> slices -> n per slice -> sources and labels
+-> graders -> gates -> governance -> maintenance
+```
+
+<Caption>Say numbers aloud: cases per slice, margin, floor.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Name what you would not test yet and why; a scoped design is stronger than a claimed complete one.">
+
+| Question | Good default | Change when |
+|---|---|---|
+| Size | Enough per critical <T t="slice">slice</T> | Decision needs finer margin |
+| Labels | Two people on critical cases | Agreement is stable |
+| Gate | Floor plus paired check | No baseline exists |
+| Refresh | Drift triggers and quarterly review | Rules change often |
+
+<Revisit>
+
+Revisit the design after the first month of production: the slices you guessed wrong will show.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="No sample size" detect="Ask how many cases per slice and why." mitigate="Use the margin formula aloud.">
+
+"A few hundred" with no reason.
+
+</Failure>
+
+<Failure name="One metric" detect="Check whether critical errors have their own gate." mitigate="Separate suites.">
+
+An average hides the dangerous failure.
+
+</Failure>
+
+<Failure attack name="Privacy forgotten" detect="Ask where real data goes." mitigate="Redaction, access, retention and erasure in the design.">
+
+The plan copies customer disputes into a labelling tool.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

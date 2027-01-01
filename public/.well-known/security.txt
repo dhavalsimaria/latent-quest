@@ -1,0 +1,5 @@
+# RFC 9116. OWNER: replace the placeholder contact before launch.
+Contact: mailto:security@latentquest.dev
+Expires: 2027-12-31T00:00:00Z
+Preferred-Languages: en
+Canonical: https://latentquest.dev/.well-known/security.txt

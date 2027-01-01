@@ -1,0 +1,8 @@
+---
+import Section from './Section.astro';
+const { brief } = Astro.props;
+---
+
+<Section key="failure-modes" brief={brief}>
+  <slot />
+</Section>

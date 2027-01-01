@@ -1,0 +1,20 @@
+[
+  {
+    "file": "src/styles/global.css",
+    "rule": "gradient utility",
+    "match": "linear-gradient(var(--grid)",
+    "reason": "The 8px drafting grid behind diagrams (BRIEF 3A), not a decorative gradient."
+  },
+  {
+    "file": "src/styles/global.css",
+    "rule": "gradient utility",
+    "match": "linear-gradient(90deg, var(--grid)",
+    "reason": "Vertical rules of the same drafting grid."
+  },
+  {
+    "file": "src/styles/global.css",
+    "rule": "gradient utility",
+    "match": "linear-gradient(135deg, var(--accent) 50%",
+    "reason": "Hard-edged half fill for the in-progress dot: a shape cue so colour is not the only signal."
+  }
+]

@@ -1,0 +1,151 @@
+---
+topic: golden-dataset
+order: 4
+title: "Labeling quality"
+summary: "Guidelines, agreement between labellers, adjudication and how label noise limits what you can measure."
+estMinutes: 24
+keyTopics: ["Guidelines and Cohen's kappa", "Adjudication and label noise", "Model-assisted labelling"]
+glossary:
+  - {term: "inter-annotator agreement", definition: "How often independent labellers give the same label."}
+  - {term: "adjudication", definition: "A third, accountable decision when labellers disagree."}
+  - {term: "label noise", definition: "Errors in the expected answers themselves."}
+  - {term: "LLM", fullForm: "Large Language Model", definition: "A model that reads and writes text."}
+  - {term: "anchoring", definition: "Being pulled towards a suggestion you have already seen."}
+diagrams: [gd-labeling, gd-kappa]
+hasFormulae: true
+formulae:
+  - id: cohens-kappa
+    latex: "\\kappa=\\frac{p_o-p_e}{1-p_e}"
+    display: "κ = (pₒ − pₑ) / (1 − pₑ)"
+    spoken: "kappa equals p observed minus p expected, over one minus p expected"
+    plainWords: "Agreement beyond chance, as a share of the agreement possible beyond chance."
+    worked: "pₒ = 0.85 and pₑ = 0.50: kappa = 0.35 / 0.50 = 0.70."
+    variables:
+      - {symbol: "κ", spoken: "kappa", meaning: "chance-corrected agreement", example: "0.70"}
+      - {symbol: "p_o", spoken: "p observed", meaning: "share of cases with identical labels", example: "0.85"}
+      - {symbol: "p_e", spoken: "p expected", meaning: "agreement expected by chance", example: "0.50"}
+interviewQA:
+  - level: basic
+    q: "What is inter-annotator agreement?"
+    a: "The degree to which independent labellers give the same answer. Agreement tells you whether the question itself is well defined. If two competent people often differ, a model cannot be judged fairly against either of them. I have both label the same random sample without seeing each other, then look at where they differ, which is usually a few confusing boundaries. I also report agreement by class and slice, since a high overall figure can hide one category that nobody can apply consistently. Low agreement is a reason to fix the guideline before collecting more. The pair matters too. Two labellers trained together may agree because they share the same habit, so I occasionally bring in an independent third person on a sample. The agreement figure also sets expectations: I would not demand that a model match experts more consistently than experts match each other. I say which of these I measured."
+  - level: basic
+    q: "What does adjudication do?"
+    a: "Resolves disagreements with one accountable decision and feeds the reason back into the guideline. The adjudicator is normally a senior domain expert who sees both labels and the reasons, and decides. The valuable output is not only the final label but the rule behind it, written into the guideline with the example, so the same argument does not recur. If many cases are ambiguous by nature, forcing one answer is misleading, and the record may accept more than one. I track which pairs of classes reach adjudication most, because that shows where the definitions need work. It should not be the same person as one of the original labellers, and they should be able to say that the guideline, not the labeller, was at fault. When a rule changes, earlier cases it affects are re-checked, and the dataset version is bumped so that nobody compares scores across the change unknowingly."
+  - level: intermediate
+    q: "Why use kappa rather than percent agreement?"
+    a: "Percent agreement includes agreement expected by chance, which is large when one label dominates. Imagine ninety-five percent of alerts are false. Two people who mark everything false agree every time and have shown no skill. Kappa subtracts the agreement expected from each person's label frequencies, so it asks how much better than chance they did. It has its own trap: with a very rare class, kappa can be low although raw agreement is high, so I report both and the confusion table. Commonly quoted bands for good agreement are conventions, and the bar should follow the cost of error. It applies to two labellers. With more, or with missing labels, I use a measure designed for that, and for ordered scales a weighted version that treats a near miss as smaller than a far one. Whichever I use, I give the number of items, since agreement on thirty cases is very uncertain."
+  - level: intermediate
+    q: "Can a model label golden data?"
+    a: "It can propose labels that people verify. Treating its labels as truth makes the measure circular. Proposals speed up the work, but they also anchor people: a reviewer who sees a plausible answer tends to accept it. So for a sample I have humans label without the suggestion and compare. If the model being evaluated is also the labeller, its mistakes become the standard and it will look excellent. I record that a label was machine-proposed and who verified it, and I keep the critical slices fully human. The time saved is real only if review stays attentive. A good use is as a second opinion: where the model and the human label disagree, a reviewer looks again, and that often finds human slips. I also keep the model and prompt that made each proposal in the provenance, so that if a bias appears later, every affected label can be found and reviewed."
+  - level: architect
+    q: "Labels look noisy. What do you do?"
+    a: "Measure by double labelling a random sample, find the confusing classes, rewrite definitions with examples, relabel affected cases, version the set and re-baseline. Before relabelling everything I want to know the size and shape of the problem. If disagreement sits in two neighbouring categories, the definitions overlap and a sharper rule or a merged class fixes it. If it follows one labeller or one batch, it is training or a tooling fault. After relabelling, old and new scores are not comparable, so I run the current system on both versions and publish the difference. I also tell stakeholders that earlier numbers carried more uncertainty than reported. I also check the tool itself, since confusing layouts and default selections produce errors that look like disagreement. Going forward, a small share of items is double labelled continuously, and hidden gold items with known answers show drift early. That turns quality from a one-off clean-up into something monitored every week."
+quiz:
+  - id: q1
+    prompt: "90% agreement can give a low kappa when"
+    options: ["labellers are experts", "the set is large", "one label is very common", "labels are numeric only"]
+    correctIndex: 2
+    explanation: "Chance agreement is already high."
+  - id: q2
+    prompt: "Kappa of 1 means"
+    options: ["agreement by chance", "perfect agreement", "total disagreement", "no data"]
+    correctIndex: 1
+    explanation: "It is the maximum."
+  - id: q3
+    prompt: "Showing model suggestions to labellers risks"
+    options: ["anchoring", "faster networks", "data loss", "lower cost only"]
+    correctIndex: 0
+    explanation: "People drift towards the suggestion."
+  - id: q4
+    prompt: "When labellers disagree often on one class you should"
+    options: ["delete the class silently", "average the labels", "ignore it", "clarify the guideline"]
+    correctIndex: 3
+    explanation: "The definition is unclear."
+  - id: q5
+    prompt: "Label noise"
+    options: ["improves robustness of the score", "has no effect on gates", "limits how precisely you can measure", "only affects training"]
+    correctIndex: 2
+    explanation: "Errors in the ruler blur the reading."
+---
+
+<Problem brief="If two experts disagree on what is correct, a system cannot be judged against either of them yet.">
+
+Two analysts label alerts "suspicious" or "not". They agree 90 percent of the time, which sounds fine until you notice 90 percent of alerts are not suspicious. A labeller who always says "not" would agree nearly as often.
+
+<UseCase title="AML alert labelling">
+
+Two investigators label independently, a senior officer adjudicates, and each disagreement updates the guideline. Kappa is tracked per typology.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Two judges scoring a dive: agreement means little if both would give most dives a seven.">
+
+A Large Language Model (<T t="LLM">LLM</T>) can propose labels but is not the judge of them. Kappa asks how much better than chance the agreement is. Chance is worked out from how often each person uses each label.
+
+</MentalModel>
+
+<DiagramBlock id="gd-labeling">
+
+Follow the loop from guideline to gold label.
+
+```python
+from sklearn.metrics import cohen_kappa_score
+cohen_kappa_score(labels_a, labels_b)
+```
+
+<Caption>Compute it per label class as well as overall.</Caption>
+
+</DiagramBlock>
+
+<DiagramBlock id="gd-kappa">
+
+Then change the four counts and watch agreement and kappa part ways.
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Double label what is risky or new; single label with spot checks once agreement is stable.">
+
+| Method | Wins when | Loses when |
+|---|---|---|
+| Single labeller | Low risk, clear rules | Errors go unnoticed |
+| Double with <T t="adjudication">adjudication</T> | High stakes | Cost and time |
+| Majority of three | Subjective judgements | Shared blind spots |
+| Model pre-labels | Volume, routine fields | People accept suggestions |
+
+<Revisit>
+
+Revisit the guideline whenever kappa falls, a new document type appears, or adjudicators overrule the same rule repeatedly.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Kappa ignored" detect="Report kappa beside raw agreement." mitigate="Fix definitions before adding cases.">
+
+High agreement on a rare class hides near random labelling of it.
+
+</Failure>
+
+<Failure name="Anchored reviewers" detect="Mix in deliberately wrong suggestions." mitigate="Hide suggestions for a sample and compare.">
+
+Reviewers accept the model's pre-labels, and the model is then graded against itself.
+
+</Failure>
+
+<Failure attack name="Malicious labelling" detect="Audit a sample per labeller and watch outliers." mitigate="Access control, provenance and two-person review for critical cases.">
+
+Someone marks fraudulent patterns as acceptable.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

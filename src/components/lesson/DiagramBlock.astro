@@ -1,0 +1,72 @@
+---
+// Consecutive blocks share one "diagram" section: the first opens it, the rest continue it.
+import { registry } from '../../diagrams/registry';
+import DiagramHost from '../islands/DiagramHost';
+import { SECTION_TITLES } from './titles';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const entry = registry[id]!;
+const { moduleKey, diagramIds } = Astro.locals.lesson!;
+const first = diagramIds[0] === id;
+const spec = entry.kind === 'flow' ? entry.spec : null;
+const name = (nid: string) => spec!.nodes.find((n) => n.id === nid)?.label ?? nid;
+---
+
+<section
+  class="section"
+  id={first ? 'diagram' : `diagram-${id}`}
+  data-section="diagram"
+  aria-labelledby={`h-${id}`}
+>
+  <div class="section-head">
+    <h2 id={`h-${id}`}>{first ? SECTION_TITLES.diagram : entry.title}</h2>
+  </div>
+  {first && <p class="label">{entry.title}</p>}
+  <div class="section-body">
+    <slot />
+  </div>
+  <div class="no-print">
+    <DiagramHost client:only="react" id={id} moduleKey={moduleKey}>
+      <p slot="fallback" class="drafting widget">
+        This drawing needs JavaScript. The text below says the same.
+      </p>
+    </DiagramHost>
+  </div>
+  <details class="prose">
+    <summary>Read as text</summary>
+    {spec ? (
+      <>
+        <p>{spec.description}</p>
+        <ol>
+          {spec.steps.map((s) => (
+            <li>
+              <strong>{s.title}.</strong> {s.narration}{' '}
+              <em>({s.highlight.map(name).join(', ')})</em>
+            </li>
+          ))}
+        </ol>
+        <ul>
+          {spec.nodes.map((n) => (
+            <li>
+              <strong>{n.label}</strong> ({n.kind}): {n.detail}
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : (
+      entry.kind === 'widget' && (
+        <>
+          <p>{entry.description}</p>
+          <ul>
+            {entry.text.map((t) => (
+              <li>{t}</li>
+            ))}
+          </ul>
+        </>
+      )
+    )}
+  </details>
+</section>

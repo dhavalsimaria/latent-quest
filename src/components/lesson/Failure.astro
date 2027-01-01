@@ -1,0 +1,21 @@
+---
+interface Props {
+  name: string;
+  detect: string;
+  mitigate: string;
+  attack?: boolean;
+}
+const { name, detect, mitigate, attack = false } = Astro.props;
+---
+
+<article class="plate">
+  <p class="label">{attack ? 'Attack' : 'Failure'}</p>
+  <h3>{name}</h3>
+  <slot />
+  <p>
+    <strong>Detect:</strong> {detect}
+  </p>
+  <p>
+    <strong>Mitigate:</strong> {mitigate}
+  </p>
+</article>

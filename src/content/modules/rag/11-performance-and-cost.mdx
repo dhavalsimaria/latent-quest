@@ -1,0 +1,150 @@
+---
+topic: rag
+order: 11
+title: "Performance and cost"
+summary: "Where the time and money go, and how caching, smaller vectors, batching and routing reduce them without hiding quality loss."
+estMinutes: 20
+keyTopics: ["Semantic caching", "Quantization and batching", "Model routing and token economics"]
+glossary:
+  - {term: "semantic cache", definition: "A cache that reuses an answer when a new question is close in meaning to an old one."}
+  - {term: "quantization", definition: "Storing vectors or model weights with fewer bits to save memory and time."}
+  - {term: "model routing", definition: "Sending easy requests to a cheaper model and hard ones to a stronger one."}
+  - {term: "batching", definition: "Processing many items in one call to raise throughput."}
+  - {term: "p95 latency", definition: "The time within which 95 of 100 requests finish."}
+diagrams: [rag-cost-funnel]
+hasFormulae: true
+formulae:
+  - id: cost-per-thousand
+    latex: "C=1000(1-h)\\left[s\\,c_s+(1-s)\\,c_l\\right]"
+    display: "C = 1000 × (1 − h) × [s × c_s + (1 − s) × c_l]"
+    spoken: "C equals one thousand times one minus h times the bracket s times c small plus one minus s times c large"
+    plainWords: "Only cache misses reach a model; each is priced by the model it is sent to."
+    worked: "h = 0.30, s = 0.60, c_s = 0.001, c_l = 0.01: 700 × (0.0006 + 0.004) = 3.22."
+    variables:
+      - {symbol: "C", spoken: "C", meaning: "model cost per 1,000 queries", example: "3.22"}
+      - {symbol: "h", spoken: "h", meaning: "cache hit rate", example: "0.30"}
+      - {symbol: "s", spoken: "s", meaning: "share of misses sent to the small model", example: "0.60"}
+      - {symbol: "c_s", spoken: "c small", meaning: "cost of one small-model call", example: "0.001"}
+      - {symbol: "c_l", spoken: "c large", meaning: "cost of one large-model call", example: "0.01"}
+interviewQA:
+  - level: basic
+    q: "What is semantic caching?"
+    a: "Reusing an earlier answer for a question whose meaning is close enough, found by embedding similarity. A normal cache needs identical text, while this one treats how do I reset my pin and forgot my pin as the same. The danger is that questions which look alike can need different answers: limits for personal accounts and business accounts differ by one word. So the key also includes tenant, permissions, product and document version, and entries expire when the sources change. I would not use it for answers that depend on live account data, and I log cache hits so wrong ones can be traced. I start with exact-match caching, which is safe and often catches more than expected, and add the semantic layer only when the numbers justify its risk. I also give users a way to get a fresh answer, and I clear the cache for a document as soon as it is withdrawn, so old advice does not linger."
+  - level: basic
+    q: "What drives RAG cost?"
+    a: "Model input and output tokens first, then re-ranking and search infrastructure, then embedding at ingestion. So the usual levers are sending less and using a cheaper model where it is good enough. Fewer, better passages cut input tokens and often improve quality. Long system prompts may benefit from provider prompt caching. Ingestion cost is mostly occasional, though re-embedding a large corpus after a model change can be a noticeable bill. I break cost down per request and per tenant before optimising, because the biggest line is often not the one people expect, and hidden retries or agent loops show up there. Once I can see the split, I set a budget per request and alert when a change pushes it over. I also set a hard ceiling on steps and tokens per request, so that one unusual question or a looping agent cannot produce a surprising bill at the end of the month."
+  - level: intermediate
+    q: "How do you set a cache similarity threshold?"
+    a: "Label pairs of questions as same-answer or not, choose a threshold with very few false matches, and add exact matching on identifiers. The two errors are not equal. A missed cache hit costs one model call. A false hit gives a user a confident answer to a different question. So I set the threshold strictly, accept a lower hit rate, and require identifiers, amounts, dates and negations to match exactly. I start by logging what the cache would have returned without serving it, review a sample, and only then turn it on. Thresholds are specific to the embedding model, so changing the model means measuring again. Questions that depend on the date or on a live balance are excluded from the cache altogether. I keep watching after launch, sampling served hits each week, and I turn the cache off for any category where a wrong reuse shows up, until the cause is understood."
+  - level: intermediate
+    q: "What does quantization cost you?"
+    a: "Some recall. I compare against full precision and often re-score the top candidates with the original vectors. The benefit is memory, and therefore cost and sometimes speed: storing each number in eight bits instead of thirty-two cuts vector memory to about a quarter, and binary codes go much further with more loss. The loss depends on the embedding model and the data, so I measure recall against exact search on my own corpus. Re-scoring a few hundred candidates with full vectors, which can live on cheaper storage, usually recovers most of it. For a small index I would not bother. I also check the slow tail, because rescoring from disk can add latency that an average hides. I also plan the rebuild time, since a compressed index that takes a day to recreate changes how quickly I can roll back a bad embedding model or setting. Measure first, then decide."
+  - level: architect
+    q: "Cut cost by half without hurting quality. Plan."
+    a: "Measure the cost split, cache with safe keys, route by difficulty, trim context with re-ranking, batch ingestion, and accept each change only after the golden set and a canary pass. I change one thing at a time so the effect is clear. Routing needs a way to tell easy from hard, such as question type or retrieval confidence, with a fallback to the larger model when the small one is unsure. I watch quality by slice, since savings often come at the expense of the rare, difficult questions. If half is not reachable without harm, I say so and show the curve of cost against quality, so the business can choose the point rather than discover it later. I keep the previous configuration ready so that any step can be reversed the same day. I report the saving and the quality numbers side by side each week, so nobody has to take the result on trust."
+quiz:
+  - id: q1
+    prompt: "A semantic cache key must include"
+    options: ["tenant and permissions", "only the question length", "the browser version", "the server name"]
+    correctIndex: 0
+    explanation: "Otherwise one user's answer can be served to another."
+  - id: q2
+    prompt: "p95 latency describes"
+    options: ["the average time", "the time 95% of requests finish within", "the fastest request", "5% of the time budget"]
+    correctIndex: 1
+    explanation: "It shows the slow tail users feel."
+  - id: q3
+    prompt: "Routing to a small model is safe when"
+    options: ["the model is newer", "the prompt is shorter", "measured quality on those cases holds", "volume is low"]
+    correctIndex: 2
+    explanation: "Only evaluation shows whether quality holds."
+  - id: q4
+    prompt: "Quantization mainly reduces"
+    options: ["number of documents", "the need for filters", "hallucination", "memory used by vectors or weights"]
+    correctIndex: 3
+    explanation: "Fewer bits per number."
+  - id: q5
+    prompt: "After any cost change you should"
+    options: ["rerun the evaluation set", "delete traces", "raise k", "disable logging"]
+    correctIndex: 0
+    explanation: "Savings can hide quality loss."
+volatileFacts:
+  - {fact: "Model prices and provider caching discounts change often.", asOf: "2026-12"}
+---
+
+<Problem brief="A design that works for a hundred queries a day can be unaffordable at a hundred thousand.">
+
+Every question embeds, searches, re-ranks and sends a few thousand tokens to a large model. Many questions are near-repeats and many are simple. Paying full price for all of them is a choice, and usually an accidental one.
+
+<UseCase title="Support assistant at month end">
+
+Volume spikes as merchants reconcile. A cache serves repeated settlement questions, a router sends simple lookups to a small model, and overnight re-embedding runs in batches.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A funnel: each stage removes work before it reaches the expensive one.">
+
+First avoid the call (cache), then make the call cheaper (router, fewer tokens), then make the machinery cheaper (<T t="quantization">quantization</T>, <T t="batching">batching</T>). Each step can lower quality, so each needs the golden set run again.
+
+</MentalModel>
+
+<DiagramBlock id="rag-cost-funnel">
+
+Move the hit rate and the routing share and read the cost per thousand queries.
+
+```python
+key = (tenant, acl_hash, index_version, normalise(question))
+if hit := cache.lookup(key, min_similarity=0.95): return hit
+```
+
+<Caption>Permissions and index version are part of the key, or a cache becomes a leak and a source of stale answers.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Cache and route first because they cut the largest cost; quantize when memory, not tokens, is the bill.">
+
+| Lever | Saves | Risk |
+|---|---|---|
+| Semantic cache | Model and search calls | Wrong reuse, stale answers |
+| Model routing | Token price | Hard question sent to the weak model |
+| Smaller context | Input tokens | Missing evidence |
+| Quantization | Index memory | Lower recall |
+| Batching | Throughput cost | Added waiting time |
+
+<Revisit>
+
+Revisit thresholds whenever prices, models or traffic mix change; a routing rule tuned last quarter may now cost money.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Wrong cache hit" detect="Sample cache hits and compare with fresh answers." mitigate="Higher threshold, include entities and dates in the key, short expiry.">
+
+"Limit for card A" is answered with the cached limit for card B.
+
+</Failure>
+
+<Failure name="Router misjudges" detect="Track quality per route on the golden set." mitigate="Escalate on low confidence and audit routing.">
+
+A dispute question goes to the small model, which answers it wrongly.
+
+</Failure>
+
+<Failure attack name="Cost exhaustion" detect="Alert on spend and per-user request rate." mitigate="Rate limits, token caps and budgets that stop calls.">
+
+Scripted long questions run up a large bill overnight.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

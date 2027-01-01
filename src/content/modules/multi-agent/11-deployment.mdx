@@ -1,0 +1,137 @@
+---
+topic: multi-agent
+order: 11
+title: "Deployment"
+summary: "Running agents as durable, scalable, multi-tenant services that can be changed without breaking work in flight."
+estMinutes: 24
+keyTopics: ["Durable execution and queues", "Async workers and Kubernetes", "Multi-tenancy and versioning"]
+glossary:
+  - {term: "durable execution", definition: "Running a workflow so that its progress survives process crashes."}
+  - {term: "queue", definition: "A buffer that holds work until a worker takes it."}
+  - {term: "worker", definition: "A process that takes jobs from a queue."}
+  - {term: "idempotency key", definition: "An identifier that makes a repeated request take effect once."}
+  - {term: "Kubernetes", definition: "A system that runs and scales containers across machines."}
+diagrams: [ma-durable]
+hasFormulae: false
+interviewQA:
+  - level: basic
+    q: "What is durable execution?"
+    a: "The engine records progress so a run continues after failures without repeating completed steps. Think of a workflow that collects documents, waits two days for an approval and then posts an entry. A process will not stay up that long, so the engine stores each completed step and its result. After a crash it replays the history and continues where it was, without calling the model or the bank again for finished steps. The catch is that workflow code must be deterministic, and an activity can still run twice if it failed just before recording, so external actions need idempotency keys. It suits agent work because runs are long, interrupted by people and dependent on services that fail. I still keep it for the jobs that need it. A two second lookup does not. I also watch the history size on very long runs, store large model outputs elsewhere by reference, and protect saved inputs, since they can contain personal data."
+  - level: basic
+    q: "Why put a queue in front of agents?"
+    a: "To absorb bursts, decouple request from processing and retry safely. Agent runs take seconds to hours, which is too long to hold a web request open. The request is accepted, queued and answered later. The queue absorbs a spike, lets workers scale with the backlog and lets per-tenant limits stop one customer starving the others. It also adds duties: messages can be delivered twice, order may not be preserved, and a message that always fails must go to a dead-letter queue that someone watches. I also show the user the status, so they do not submit again. A queue also gives a clean place to apply priority and back-pressure. When the model provider limits requests, workers slow down and messages wait instead of failing. I set a maximum age, because an answer delivered hours late may be useless or wrong, and I alert on backlog age more than on length, since age is what the customer actually feels."
+  - level: intermediate
+    q: "How do you deploy a new prompt safely with runs in flight?"
+    a: "Pin the version per run, new runs get the new one, drain old ones, roll out by canary. The hazard is a run that starts under one set of instructions and finishes under another, or replays a history that the new code no longer matches. So the version of prompt, model, tools and workflow code is recorded at the start and used until the end. New runs go to the new version, first as a small share with comparison of success, cost and safety. Very long runs may need the old version deployed for days, and I plan capacity and security fixes for that. I keep the change small and reversible. Before any traffic, the new version runs against the evaluation set, and a rollback is simply pointing new runs back to the previous one. Model versions are pinned where the provider allows it. Every output records which versions produced it, so a complaint can be traced to the exact release and not guessed at."
+  - level: intermediate
+    q: "What does at-least-once delivery require?"
+    a: "Idempotent handlers, since a message may arrive twice. Queues and durable engines generally promise that work will not be lost, not that it happens once. A worker can finish an action and die before acknowledging, and the work is given to another. So every handler must be safe to repeat: it records a key for the operation and checks it in the same transaction as the change, or passes the key to the external system. Where the other system has no such support, I query its state before retrying, and escalate if the outcome stays unknown. I also set a maximum number of attempts with increasing delays, so a failing dependency is not hammered, and route exhausted messages to a queue a person reviews. To test it, I deliberately deliver every message twice and kill workers mid-task, then check that balances, emails and records show each effect exactly once. That test finds real bugs early."
+  - level: architect
+    q: "Design the runtime for thousands of long agent runs."
+    a: "Queue ingestion, durable workflows, stateless autoscaled workers, per-tenant quotas, secrets per tool, versioned workflows, dead-letter handling, tracing and a kill switch. The bottleneck is usually the model provider's rate limit rather than compute, since workers mostly wait. So I schedule by available tokens, prioritise interactive work over batch and back off cleanly when limited. Run state lives in the workflow engine, not in worker memory, so deployments and crashes are routine. Each tool gets its own credentials and limits. Operators can see queue depth, stuck runs and spend, can cancel or replay a single run, and can freeze all write actions. I load test with a fake model that has realistic delays, so scheduling and recovery can be exercised without cost. Capacity plans are stated in tokens per minute as well as runs, and I ask the provider for limits before launch. A second model or region is a fallback only if it has passed the same evaluations and meets the residency rules."
+quiz:
+  - id: q1
+    prompt: "After a worker crash a durable workflow"
+    options: ["continues from its recorded history", "starts again from zero", "is deleted", "asks the user to retype"]
+    correctIndex: 0
+    explanation: "Completed steps are not repeated."
+  - id: q2
+    prompt: "Model calls belong in"
+    options: ["the workflow definition itself", "activities, not deterministic workflow code", "the queue broker", "the load balancer"]
+    correctIndex: 1
+    explanation: "Their output varies between calls."
+  - id: q3
+    prompt: "A dead-letter queue holds"
+    options: ["all successful jobs", "model weights", "messages that keep failing", "cached prompts"]
+    correctIndex: 2
+    explanation: "They are set aside for inspection."
+  - id: q4
+    prompt: "At-least-once delivery means handlers must be"
+    options: ["single-threaded", "stateless about identity", "written in one language", "idempotent"]
+    correctIndex: 3
+    explanation: "Duplicates can arrive."
+  - id: q5
+    prompt: "A run started on version 3 should normally"
+    options: ["finish on version 3", "switch to 4 mid-step", "be cancelled", "run both at once"]
+    correctIndex: 0
+    explanation: "Changing rules mid-run causes inconsistency."
+volatileFacts:
+  - {fact: "Hosted agent runtimes and durable execution products change quickly.", asOf: "2026-12"}
+---
+
+<Problem brief="An agent run can last minutes or days. Servers restart more often than that.">
+
+A request handler runs an agent in memory. A routine deployment restarts it and every run in progress is lost, some after they had already changed something.
+
+<UseCase title="Overnight case processing">
+
+Alerts arrive on Kafka, a durable workflow runs each case, workers scale with <T t="queue">queue</T> depth, and a new agent version applies only to new cases.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="A recipe with each finished step ticked off: any cook can take over.">
+
+Separate what must be remembered from who is doing it. The workflow history remembers; workers are disposable. Steps that touch the world are activities with timeouts, retries and idempotency keys.
+
+</MentalModel>
+
+<DiagramBlock id="ma-durable">
+
+Watch a <T t="worker">worker</T> die and another take over without repeating work.
+
+```python
+@workflow.defn
+class Case:
+    @workflow.run
+    async def run(self, case_id):
+        data = await workflow.execute_activity(fetch, case_id, start_to_close_timeout=MINUTE)
+```
+
+<Caption>Temporal-style: workflow code must be deterministic, so model calls go in activities.</Caption>
+
+</DiagramBlock>
+
+<TradeOffs brief="Use a durable engine when runs are long or act on the world; a queue and saved state may do for short ones.">
+
+| Option | Wins when | Loses when |
+|---|---|---|
+| In-process | Short, read-only tasks | Restarts matter |
+| Queue plus state store | Simple async jobs | Many steps and timers |
+| Durable workflow engine | Long, multi-step, with approvals | A small team cannot operate it |
+| Managed agent hosting | Little platform work wanted | Residency or control limits |
+
+<Revisit>
+
+Revisit worker sizing and engine choice when queue age grows or operating the platform costs more than the work it saves.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Non-deterministic replay" detect="Replay tests in CI." mitigate="Put randomness, time and model calls in activities; version workflows.">
+
+New code replays an old history differently and runs get stuck.
+
+</Failure>
+
+<Failure name="Poison message" detect="Watch redelivery counts." mitigate="Retry limits and a dead-letter queue with an owner.">
+
+One malformed job crashes every worker in turn.
+
+</Failure>
+
+<Failure attack name="Noisy or hostile tenant" detect="Per-tenant queue depth and spend metrics." mitigate="Quotas, fair scheduling and isolated credentials.">
+
+One tenant floods the queue and others wait hours.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

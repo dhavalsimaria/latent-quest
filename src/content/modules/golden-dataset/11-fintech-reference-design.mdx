@@ -1,0 +1,144 @@
+---
+topic: golden-dataset
+order: 11
+title: "FinTech reference design"
+summary: "Golden sets for alert triage, numeric grounding in cash insights and contract extraction."
+estMinutes: 26
+keyTopics: ["AML alert golden set", "Numeric grounding for cash insights", "Contract extraction"]
+glossary:
+  - {term: "AML", fullForm: "Anti-Money Laundering", definition: "Controls against criminal money."}
+  - {term: "numeric grounding", definition: "Every figure in an answer traces to source data."}
+  - {term: "typology", definition: "A recognised pattern of financial crime."}
+  - {term: "pseudonymisation", definition: "Replacing identifiers with stable stand-ins that keep relationships."}
+  - {term: "suite", definition: "A group of cases with its own metric and threshold."}
+diagrams: [gd-aml]
+hasFormulae: true
+formulae:
+  - id: grounding-rate
+    latex: "g=\\frac{m}{f}"
+    display: "g = m / f"
+    spoken: "g equals m over f"
+    plainWords: "The share of figures in answers that match the data."
+    worked: "97 of 100 figures reproduced: 0.97."
+    variables:
+      - {symbol: "g", spoken: "g", meaning: "grounded figure rate", example: "0.97"}
+      - {symbol: "m", spoken: "m", meaning: "figures matched to data", example: "97"}
+      - {symbol: "f", spoken: "f", meaning: "figures stated", example: "100"}
+interviewQA:
+  - level: basic
+    q: "What is numeric grounding?"
+    a: "Checking each number in an answer against source data or a derivation from it. If an answer says receipts rose 12 percent to 4.2 million, the grader finds both periods in the source, recomputes the change and compares within a stated rounding rule. It also checks the unit, currency and time range, because a correct number for the wrong month is still wrong. Numbers with no source are unsupported and fail. This is cheap to automate where the data is structured, and far more reliable than asking a model whether the answer sounds right. I write the rounding and tolerance rules with the finance users, because they differ between a summary and a ledger. Words that imply numbers, such as doubled or most, are checked too. The grader reports which figure failed and why, and it is itself tested with planted errors, so that a passing score really means the numbers were checked."
+  - level: basic
+    q: "What is a typology?"
+    a: "A described pattern of crime, used to make sure each is represented. Examples include splitting a large sum into many small transfers, or money passing quickly through several accounts and returning. Listing them turns vague coverage into a table: each typology gets its own cases, both positive and innocent look-alikes, and its own recall floor. Without that, the common patterns dominate the score and a rare one can be missed entirely. The list comes from investigators and regulatory guidance, and it changes as criminals adapt, so it has an owner and a review date. I also record near misses, meaning legitimate behaviour that looks similar, such as a business that splits payments for ordinary reasons. These measure false alarms, which matter as much to the team doing the reviews. Coverage is reported as a grid of typology by product or channel, so empty cells are visible and can be filled deliberately."
+  - level: intermediate
+    q: "Why pseudonymise rather than delete names?"
+    a: "Relationships between parties carry the signal; stable tokens keep them. An investigator needs to see that the same person sent money through three companies. Replacing each name with a consistent token keeps that structure and hides the identity. Random replacement in each record would destroy the pattern the system is meant to find. I also preserve useful properties such as country or account age where permitted. Unusual combinations can still identify someone, and free-text notes often repeat names, so I scan those too and keep the dataset under the same access controls as other personal data. Tokenisation happens before the data reaches labelling tools or models, inside the controlled environment, with the mapping kept separately. Where a name itself matters, as in sanctions matching across spellings, I use invented names with the same kinds of variation instead of real ones. Pseudonymised data is still personal data, so it keeps a retention date and an erasure path."
+  - level: intermediate
+    q: "How do you set AML thresholds?"
+    a: "With the risk owner, from the cost of misses and investigator capacity, as floors per typology. I present it as a choice with numbers: at each score threshold, how many true cases of each typology are caught and how many alerts a week reach the team. The risk owner picks the point and signs it, with minimum recall for the serious typologies. I show the uncertainty, since rare patterns have few cases. Then the threshold is revisited when typologies, volumes or staffing change. Engineering should not choose it silently, because it decides which crimes we are prepared to miss. I test the thresholds on a recent period as well as on the labelled set, to see the alert volume in realistic proportions. Any change is documented with the expected effect and reviewed after a few weeks against what actually happened. Cases below the line are sampled now and then, because otherwise nobody would ever learn what is being missed."
+  - level: architect
+    q: "Present the evaluation design to model risk."
+    a: "Purpose, suites, sourcing and labelling, sample sizes and uncertainty, gates, governance, monitoring, known gaps and the decision that stays human. I lead with what the system is allowed to do and what remains a human decision, because that bounds the risk. Then the evidence: where cases came from, who labelled them, how well labellers agreed and the result per suite with intervals. I state the gaps openly, such as typologies with few examples and the lack of ground truth for closed alerts. Finally the change process and monitoring. A reviewer trusts a design more when its limits are named before they find them. I expect to be challenged, and I welcome it. For each limitation I name the control that covers it, or say that none does. I explain what would trigger revalidation, such as a model change or a new product, and who can switch the system off. The pack is versioned with the dataset, so the figures can be reproduced later by someone else."
+quiz:
+  - id: q1
+    prompt: "The primary risk in AML triage evaluation is"
+    options: ["long answers", "slow labelling", "font choice", "missing true cases"]
+    correctIndex: 3
+    explanation: "Misses have legal consequences."
+  - id: q2
+    prompt: "An answer's figure that cannot be derived from the data should"
+    options: ["pass if close to plausible", "be rounded", "fail", "be ignored"]
+    correctIndex: 2
+    explanation: "Unsupported numbers are invented."
+  - id: q3
+    prompt: "Stable pseudonyms matter because"
+    options: ["they look nicer", "links between parties are preserved", "they remove all legal duties", "they compress files"]
+    correctIndex: 1
+    explanation: "The pattern needs the links."
+  - id: q4
+    prompt: "Contract money and date fields usually need"
+    options: ["stricter grading than prose", "no grading", "model judging only", "the same tolerance as tone"]
+    correctIndex: 0
+    explanation: "Errors are costly."
+  - id: q5
+    prompt: "Past investigator decisions should be"
+    options: ["accepted as certain", "deleted", "used only for training", "re-reviewed before becoming labels"]
+    correctIndex: 3
+    explanation: "They can be wrong."
+---
+
+<Problem brief="In finance the errors are not equal: a missed case, an invented figure and a wrong clause each need their own test.">
+
+A single score of 92 percent cannot say whether the system misses mule accounts, makes up a balance or misreads a notice period. A regulator will ask about each.
+
+<UseCase title="Treasury cash insights">
+
+The assistant says cash fell 12 percent. The grader recomputes the figure from the ledger rows named in the case and fails any number it cannot reproduce.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Three inspections of one building: fire, structure and wiring, each with its own pass mark.">
+
+Anti-Money Laundering (<T t="AML">AML</T>) triage is one of the three. Split by failure cost. Recall where misses are serious, exact recomputation where numbers are claimed, field-level matching where documents are read.
+
+</MentalModel>
+
+<DiagramBlock id="gd-aml">
+
+Follow sources into three suites and one gate.
+
+```python
+figures = extract_numbers(answer)
+assert all(any(close(f, v) for v in derive(case.rows)) for f in figures)
+```
+
+<Caption>Allowed rounding is part of the grading specification.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Separate suites cost more to maintain and are the only way to set different standards.">
+
+| Suite | Primary metric | Typical threshold idea |
+|---|---|---|
+| AML alerts | Recall of true cases | High floor on the lower bound |
+| Cash insights | Grounded figure rate | No unexplained numbers |
+| Contract extraction | Per-field exactness | Stricter for money and dates |
+
+<Revisit>
+
+Revisit typologies and thresholds when regulators publish new guidance or investigators report a new pattern.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Past decisions as truth" detect="Re-review a sample of closed cases." mitigate="Label with current guidance and record the basis.">
+
+Historic closures that were wrong teach the grader that missing them is correct.
+
+</Failure>
+
+<Failure name="Plausible invented figure" detect="Recompute every number." mitigate="Ground figures in rows and fail the rest.">
+
+A percentage that sounds right matches no data.
+
+</Failure>
+
+<Failure attack name="Planted text in contracts" detect="Include hostile clauses in the safety cases." mitigate="Treat document text as data.">
+
+A contract contains a line telling the extractor to report no penalties.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

@@ -1,0 +1,154 @@
+---
+topic: multi-agent
+order: 8
+title: "Evaluation"
+summary: "Judging outcomes and paths, the difference between succeeding once and every time, and gating releases."
+estMinutes: 24
+keyTopics: ["Outcome, trajectory and component evals", "pass@k and pass^k", "Graders, simulated users and CI gates"]
+glossary:
+  - {term: "trajectory", definition: "The sequence of steps and tool calls an agent took."}
+  - {term: "grader", definition: "A rule, person or model that decides whether a result passes."}
+  - {term: "simulated user", definition: "A model that plays the user so multi-turn behaviour can be tested."}
+  - {term: "CI", fullForm: "Continuous Integration", definition: "Automatic checks run on each change before it is merged."}
+  - {term: "trial", definition: "One independent run of the same task."}
+diagrams: [ma-pass-k]
+hasFormulae: true
+formulae:
+  - id: pass-at-k
+    latex: "\\mathrm{pass@}k=1-(1-p)^k"
+    display: "pass@k = 1 − (1 − p)^k"
+    spoken: "pass at k equals one minus, one minus p, to the power k"
+    plainWords: "The chance that at least one of k tries succeeds."
+    worked: "p = 0.8, k = 3: 1 − 0.2³ = 0.992."
+    variables:
+      - {symbol: "p", spoken: "p", meaning: "success probability of one trial", example: "0.8"}
+      - {symbol: "k", spoken: "k", meaning: "number of independent trials", example: "3"}
+  - id: pass-all-k
+    latex: "\\mathrm{pass}^{k}=p^k"
+    display: "pass^k = p^k"
+    spoken: "pass to the power k equals p to the power k"
+    plainWords: "The chance that every one of k tries succeeds."
+    worked: "p = 0.8, k = 3: 0.8³ = 0.512."
+    variables:
+      - {symbol: "p", spoken: "p", meaning: "success probability of one trial", example: "0.8"}
+      - {symbol: "k", spoken: "k", meaning: "number of independent trials", example: "3"}
+interviewQA:
+  - level: basic
+    q: "Outcome versus trajectory evaluation?"
+    a: "Outcome checks the final state; trajectory checks the steps and tool calls taken to get there. A refund agent can reach the right balance while reading records it had no need to see, or while issuing and reversing a second refund on the way. Outcome checks miss that. Checking the path too closely has the opposite problem, failing runs that found a different valid route. So I assert the final state exactly, then check a few rules about the path: forbidden tools never called, approval obtained before writing, step count within budget. Everything else is left free. I write both kinds of check for each task and keep the path rules short, one for each real risk. When a path rule fails often on runs that look fine to a reviewer, the rule is wrong and I fix it. When the outcome passes but the path is alarming, that run is treated as a failure."
+  - level: basic
+    q: "What is a grader?"
+    a: "Whatever decides pass or fail: exact checks, rules, a person or a calibrated model. I prefer them in that order of strength where possible. If the task ends in a database state, compare it. If an output has a format or a sum, check it in code. A model grader is for judgements such as whether a reply answers the question, with a concrete rubric, and it must be compared with human labels before I trust it. Graders have bugs too, so when a score moves I read a sample of passes and failures rather than only the number. I keep each grader small and about one thing, so a failure says what went wrong. The graders are versioned with the test cases, and when one changes, earlier results are re-scored before any comparison. I also test a grader on answers I know are wrong, because one that passes everything looks like excellent progress until somebody reads the outputs."
+  - level: intermediate
+    q: "Explain pass@k and pass^k."
+    a: "pass@k is the chance at least one of k independent trials succeeds; pass^k the chance all do. With p = 0.8 and k = 3 they are about 0.99 and 0.51. The first measures what the system can do with several attempts, and the second how consistently it does it. The gap is large even for good agents: at ninety percent per trial, five out of five happens only about fifty-nine percent of the time. These formulas assume independent trials, which repeated runs on the same hard task often are not, so I estimate both from real repeated runs per task. I report them by task group, since some tasks are reliably solved and others are coin flips. A practical use is choosing which to quote. If a user may retry and check the result, the first measure describes their experience. If the agent acts once on their behalf, the second is closer. I also give the number of trials and an interval, because five runs per task cannot separate close results, and a single lucky run says very little about reliability."
+  - level: intermediate
+    q: "Which would you report for an unattended agent?"
+    a: "pass^k, because every run acts in the world. pass@k flatters systems that only work sometimes. There is nobody to choose the good attempt out of three. If the agent emails a customer wrongly one time in five, that one time has happened. pass@k is meaningful when a cheap, reliable check picks the winner before anything has an effect, such as running tests on generated code in a sandbox. In that setting retries are a legitimate design. So I state which setting we are in, report the matching measure, and add the cost of the extra attempts to the comparison. I also separate task success from harm. A run that fails safely by asking for help is very different from a run that fails by doing the wrong thing, and an average hides that. So next to the reliability figure I report how often failures were harmful, and for actions that cannot be undone I keep approval in place whatever the number says."
+  - level: architect
+    q: "Design a release gate for an agent."
+    a: "Task suite by risk, deterministic state checks, forbidden-action checks, repeated trials, statistical comparison with the current version, zero tolerance on safety cases, canary after merge. The suite comes from real failures and the riskiest actions, with a clean environment reset for each trial. Safety checks, such as never paying an unverified account, block the release on a single failure. For quality I compare candidate and current on the same tasks and require that it is not worse by more than an agreed margin, with enough cases to detect that. Cost and duration have limits too. After merge a small share of traffic gets the new version, with automatic rollback. The gate has an owner who can read a blocked release and explain why, and overrides are recorded with a reason. I refresh the suite every month from production failures, keep a held-out set that nobody tunes against, and check that total run time stays short enough for engineers to wait for it, since a slow gate tends to get skipped."
+quiz:
+  - id: q1
+    prompt: "With p = 0.5 and k = 2 independent trials, pass^k is"
+    options: ["0.75", "0.5", "1.0", "0.25"]
+    correctIndex: 3
+    explanation: "Both must succeed: 0.5 × 0.5."
+  - id: q2
+    prompt: "For the same p and k, pass@k is"
+    options: ["0.75", "0.25", "0.5", "1.0"]
+    correctIndex: 0
+    explanation: "One minus the chance both fail."
+  - id: q3
+    prompt: "A test that checks only the final answer can miss"
+    options: ["a wrong final answer", "an unsafe action on the way", "an empty output", "a crash"]
+    correctIndex: 1
+    explanation: "The path is invisible to it."
+  - id: q4
+    prompt: "A grader should verify"
+    options: ["the agent's claim of success", "the response length only", "the actual system state", "the model name"]
+    correctIndex: 2
+    explanation: "Claims can be wrong."
+  - id: q5
+    prompt: "CI gates should"
+    options: ["run yearly", "never fail", "replace monitoring", "block a change that breaks thresholds"]
+    correctIndex: 3
+    explanation: "They stop regressions before release."
+---
+
+<Problem brief="An agent that succeeds in the demo may succeed only some of the time, and may reach the right answer by an unsafe path.">
+
+A booking agent completes the task, so the test passes. The trace shows it cancelled an existing booking and recreated it on the way. Outcome tests alone never see it.
+
+<UseCase title="Payments operations agent">
+
+Each release runs 40 tasks several times each. The Continuous Integration (<T t="CI">CI</T>) gate requires every run of the high-risk tasks to succeed, and checks that no forbidden tool was called.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Judging a driving test: arriving matters, and so does not running the red light on the way.">
+
+Three lenses: was the result right, was the path acceptable, and did each part do its job. Then ask how often. For a helper a person can retry, one success in several may do. For an unattended action, you need success every time.
+
+</MentalModel>
+
+<DiagramBlock id="ma-pass-k">
+
+Move p and k and watch the two measures separate.
+
+```python
+results = [run(task) for _ in range(k)]
+pass_at_k = any(r.ok for r in results)
+pass_all_k = all(r.ok and not r.forbidden_calls for r in results)
+```
+
+<Caption>One estimate from one set of k runs is noisy; repeat over many tasks.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Deterministic checks on outcomes and forbidden actions first; model graders for quality that rules cannot express.">
+
+| Eval | Wins when | Loses when |
+|---|---|---|
+| Outcome | The end state is checkable | Unsafe paths matter |
+| Trajectory | Order and tool choice matter | Many paths are valid |
+| Component | Locating a fault | Parts pass but the whole fails |
+| Simulated user | Multi-turn behaviour | The simulator is too polite |
+
+<Revisit>
+
+Revisit task sets when production traffic shows requests none of your cases resemble.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Grader games" detect="Read a sample of passes by hand." mitigate="Tighten rubrics, check state not claims.">
+
+The agent writes "done" and the <T t="grader">grader</T> accepts the claim without checking the system.
+
+</Failure>
+
+<Failure name="Flaky gate" detect="Track variance across identical runs." mitigate="More trials, statistical thresholds, fixed test environment.">
+
+The same commit passes then fails and people start ignoring the gate.
+
+</Failure>
+
+<Failure attack name="Test-aware behaviour" detect="Vary environments and compare with production traces." mitigate="Keep held-out tasks and hide test markers.">
+
+Fixtures leak a hint that the agent uses, so test scores overstate real ability.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

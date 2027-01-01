@@ -1,0 +1,162 @@
+---
+topic: golden-dataset
+order: 5
+title: "Coverage and sampling"
+summary: "Stratified sampling, slices, and the arithmetic of how many cases a claim needs."
+estMinutes: 26
+keyTopics: ["Stratified sampling and slices", "Statistical power and edge cases", "Confidence intervals"]
+glossary:
+  - {term: "stratified sampling", definition: "Sampling each group separately so small ones are present."}
+  - {term: "slice", definition: "A group of cases reported on its own."}
+  - {term: "confidence interval", definition: "A range of values compatible with the sample at a stated level."}
+  - {term: "margin of error", definition: "Half the width of a simple interval."}
+  - {term: "statistical power", definition: "The chance a test detects a real difference of a given size."}
+diagrams: [gd-margin, gd-zscore]
+hasFormulae: true
+formulae:
+  - id: margin-of-error
+    latex: "E=z\\sqrt{\\frac{p(1-p)}{n}}"
+    display: "E = z × √(p(1 − p) / n)"
+    spoken: "E equals z times the square root of p times one minus p over n"
+    plainWords: "The half-width of the uncertainty around a pass rate."
+    worked: "z = 1.96, p = 0.90, n = 139: E is about 0.050."
+    variables:
+      - {symbol: "E", spoken: "E", meaning: "margin of error", example: "0.05"}
+      - {symbol: "z", spoken: "z", meaning: "score for the chosen confidence", example: "1.96"}
+      - {symbol: "p", spoken: "p", meaning: "expected pass rate", example: "0.90"}
+      - {symbol: "n", spoken: "n", meaning: "number of cases", example: "139"}
+  - id: z-score
+    latex: "z=\\frac{x-\\mu}{\\sigma}"
+    display: "z = (x − μ) / σ"
+    spoken: "z equals x minus mu over sigma"
+    plainWords: "How many standard deviations a value is from the mean."
+    worked: "x = 93.5, mean 90, standard deviation 2.5: z = 1.4."
+    variables:
+      - {symbol: "z", spoken: "z", meaning: "standard score", example: "1.4"}
+      - {symbol: "x", spoken: "x", meaning: "observed value", example: "93.5"}
+      - {symbol: "μ", spoken: "mu", meaning: "mean", example: "90"}
+      - {symbol: "σ", spoken: "sigma", meaning: "standard deviation", example: "2.5"}
+interviewQA:
+  - level: basic
+    q: "What is stratified sampling?"
+    a: "Dividing cases into groups and sampling each, so every group is represented. A thousand random payment requests might include nine hundred and fifty routine ones and a handful of chargebacks, which is too few to say anything about them. With strata I decide in advance how many of each to draw, so rare and risky groups get enough. The consequence is that the set no longer mirrors traffic. To estimate overall quality I weight each stratum's result by its real share, and to judge a group I read that group's figure directly. Strata come from what differs in behaviour or risk: transaction type, amount band, language, channel. Too many crossed dimensions create cells with no cases, so I keep to a few that matter. I record the real share of each at sampling time, because the weights are needed later and traffic moves. I check that each stratum is big enough to be worth reading."
+  - level: basic
+    q: "What does a 95% confidence interval mean?"
+    a: "A range built by a method that would contain the true value in about 95 of 100 repeated samples. So if a system passes 90 of 100 cases, I do not say its quality is ninety percent; I say the evidence is compatible with roughly eighty-three to ninety-four. The interval narrows with the square root of the sample size, so halving it costs about four times the cases. It covers sampling noise only. It does not cover wrong labels or a set that fails to represent real use, and those are often the larger errors. I show the interval next to every gated number. It is also easy to misread as a probability about this particular result, which it is not. For stakeholders I say it simply: with this many cases we cannot tell ninety from ninety-three. That sentence usually settles whether to label more data or to stop arguing about a small difference between two versions."
+  - level: intermediate
+    q: "How many cases for a margin of 5 points at 90%?"
+    a: "About 139 with z of 1.96. The margin is z times the square root of p times one minus p over n. Solving for n with p at 0.9, a margin of 0.05 and z at 1.96 gives about 138.3, so round up to 139. For a margin of 10 points it is only 35, and for 2 points it is several hundred. The pass rate must be guessed in advance; assuming fifty percent is the cautious choice and needs more cases. Near zero or one hundred percent I use the Wilson interval instead of this approximation. I also check the assumption that cases are independent. Ten paraphrases of one question carry far less information than ten different questions, so the effective sample is smaller than the count. I group such cases and count honestly, then state the assumed pass rate and z value so someone else can check the number."
+  - level: intermediate
+    q: "One-sided or two-sided?"
+    a: "If only a floor matters, a one-sided bound at z of 1.645 answers the question; report which you used. A release gate usually asks a one-way question: is quality at least the floor. Nobody blocks a release for being too good, so a one-sided ninety-five percent bound is appropriate and is a little less demanding than a two-sided one. The important thing is to decide before seeing the results, because switching to whichever makes a release pass is a way of moving the goalposts. In a report I write the method, the z value and the confidence level beside the number. Comparing two versions is a different question again. There I test the difference on the same cases against an agreed tolerance, instead of comparing two separate bounds, which would be far less sensitive. I write the rule into the release script, so the choice cannot drift from one release to the next."
+  - level: architect
+    q: "Your stakeholders want per-customer guarantees. Respond."
+    a: "Show cases needed per customer for the margin wanted, offer tiers: deep sets for large or risky customers, pooled slices for others, and monitoring to catch the rest. The arithmetic surprises people: five hundred customers at 35 cases each, for a margin of ten points, is 17,500 labelled cases, and each needs upkeep. So I ask what they will do with a per-customer figure. Often the real need is to notice when one customer is badly served, which complaints, per-tenant monitoring and a smaller sentinel set can do. Where a contract or regulator requires a tested figure, that customer gets a deep set, and its cost is visible in the plan. Pooling has to be honest: a figure for a pool of small customers is not a guarantee for any one of them, and the report says so. I set rules for moving a customer into the deep tier, such as size, risk or repeated complaints, and review the list each quarter with the account owners."
+quiz:
+  - id: q1
+    prompt: "To halve the margin of error you need about"
+    options: ["2 times", "4 times the cases", "half as many", "10 times"]
+    correctIndex: 1
+    explanation: "The margin falls with the square root of n."
+  - id: q2
+    prompt: "The z value for two-sided 95% confidence is"
+    options: ["1.96", "1.645", "2.576", "0.95"]
+    correctIndex: 0
+    explanation: "It covers the central 95% of a normal curve."
+  - id: q3
+    prompt: "A one-sided 95% z is"
+    options: ["1.96", "2.576", "1.0", "1.645"]
+    correctIndex: 3
+    explanation: "All 5% sits in one tail."
+  - id: q4
+    prompt: "A rate from 10 cases should be"
+    options: ["treated as exact", "used to gate alone", "reported with its n and interval", "multiplied up"]
+    correctIndex: 2
+    explanation: "Small samples vary greatly."
+  - id: q5
+    prompt: "Stratification mainly ensures"
+    options: ["the average rises", "small groups are measured", "labels are correct", "costs fall"]
+    correctIndex: 1
+    explanation: "Each group gets cases."
+---
+
+<Problem brief="A pass rate from a few cases is a rumour: the true rate could be much higher or lower.">
+
+A <T t="slice">slice</T> of 20 German invoices passes 19 times. Reporting "95 percent" sounds precise. The same system could plausibly be much worse than 90 percent.
+
+<UseCase title="Multi-language extraction">
+
+Each language and document type gets its own minimum count, so a failing small language cannot hide inside an English-heavy average.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="An opinion poll: ask more people and the error bar narrows, but slowly.">
+
+The margin shrinks with the square root of the sample: four times the cases, half the margin. The z value sets how sure you want to be: a wider range for more confidence.
+
+</MentalModel>
+
+<DiagramBlock id="gd-margin">
+
+Change n and watch the margin.
+
+```python
+n = math.ceil(z**2 * p * (1 - p) / E**2)
+```
+
+<Caption>Plan the count per slice, not for the whole set.</Caption>
+
+</DiagramBlock>
+
+<DiagramBlock id="gd-zscore">
+
+Then see what a z value covers under the bell curve.
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Spend cases where decisions are made: critical fields and risky groups, not the largest group.">
+
+| Sampling | Wins when | Loses when |
+|---|---|---|
+| Simple random | Homogeneous traffic | Rare groups matter |
+| Stratified | Slices must be judged | Needs tags in advance |
+| Targeted edge cases | Known traps | Not a rate estimate |
+| Weighted stratified | Both slice and overall rates | Weights must be maintained |
+
+<Revisit>
+
+Revisit counts when the required floor rises, a new slice appears or gates start failing from noise.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Tiny slice gated" detect="Show n beside every rate." mitigate="Minimum counts and interval-based gates.">
+
+A slice of eight cases blocks releases at random.
+
+</Failure>
+
+<Failure name="Edge cases counted as rates" detect="Keep edge suites separate." mitigate="Report pass or fail on them, not a percentage of traffic.">
+
+A hand-picked hard set is quoted as production accuracy.
+
+</Failure>
+
+<Failure attack name="Selective reporting" detect="Fix slices and thresholds before the run." mitigate="Record the plan with the dataset version.">
+
+The one slice that failed is dropped after the fact.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />

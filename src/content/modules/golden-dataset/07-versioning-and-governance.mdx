@@ -1,0 +1,144 @@
+---
+topic: golden-dataset
+order: 7
+title: "Versioning, splits and governance"
+summary: "Development and held-out splits, contamination, lineage, data version control and ownership."
+estMinutes: 20
+keyTopics: ["Dev vs held-out split and contamination", "Lineage and DVC", "Ownership"]
+glossary:
+  - {term: "held-out split", definition: "Cases kept unseen during development."}
+  - {term: "contamination", definition: "Test content leaking into prompts, training or tuning."}
+  - {term: "lineage", definition: "The record of how a dataset version was derived."}
+  - {term: "DVC", fullForm: "Data Version Control", definition: "A tool that versions large data files alongside code."}
+  - {term: "run record", definition: "Every version needed to reproduce a result."}
+diagrams: [gd-versioning]
+hasFormulae: true
+formulae:
+  - id: contamination-rate
+    latex: "r=\\frac{o}{h}"
+    display: "r = o / h"
+    spoken: "r equals o over h"
+    plainWords: "The share of held-out cases that also appear in development or training material."
+    worked: "3 of 150 held-out cases found in prompts: 0.02."
+    variables:
+      - {symbol: "r", spoken: "r", meaning: "contamination rate", example: "0.02"}
+      - {symbol: "o", spoken: "o", meaning: "held-out cases found elsewhere", example: "3"}
+      - {symbol: "h", spoken: "h", meaning: "held-out cases", example: "150"}
+interviewQA:
+  - level: basic
+    q: "Why split development and held-out?"
+    a: "To debug freely on one part while keeping an honest estimate from the other. Every time I look at a failure and adjust the prompt, I am fitting the system to that case. After weeks of this the score on those cases mostly shows how well we studied them. The development part is for that daily work. The held-out part is run rarely, at release points, and its cases are not inspected one by one. If the two scores drift apart, I have overfitted. Held-out cases wear out too, so I rotate in fresh ones and move old ones to development. I decide the split when cases are written, not after seeing results, and keep related cases, such as paraphrases of one question, on the same side so nothing leaks across. Both parts cover the same slices. In the report I quote the held-out figure and say when those cases were last refreshed, so the reader knows how much to trust it."
+  - level: basic
+    q: "What is lineage?"
+    a: "The history of sources, transformations and labels that produced a version. When a score changes between versions of the set, lineage lets me say why: these cases were added, these labels corrected under a new guideline, these removed after an erasure request. Without it, a jump of four points could be progress or a quieter change to the exam. I store versions as immutable snapshots with a change log, using a data versioning tool or content hashes in the repository, and every evaluation result names the exact snapshot it ran against. It matters to auditors as well as engineers. When someone asks what data supported a release six months ago, I can name the snapshot, list its sources and show who approved each change. Erasure is the awkward case: the lineage notes that an item was removed, without keeping the content that had to go, and past results are marked accordingly."
+  - level: intermediate
+    q: "How do you detect contamination?"
+    a: "Search prompts and training data for case text or near copies, and watch for held-out scores far above fresh samples. It happens innocently: someone copies a failing case into the prompt as an example, or a log export containing test inputs goes into fine-tuning. Exact search catches copies, and similarity search catches paraphrases. A marker string planted in a few cases can reveal that they have travelled where they should not. When I find contamination I remove those cases from the held-out part, replace them and re-baseline, and then fix the pipeline so evaluation data is excluded by identifier before any training job runs. I also watch for the quieter route, where people learn the cases by heart and tune instructions around them without copying a word. A fresh sample from production is the check: if the system does much worse there than on the held-out set, the set no longer measures what it claims to, however clean the search results look."
+  - level: intermediate
+    q: "What goes in a run record?"
+    a: "Dataset version, model, prompt, retrieval index, grader, code commit, date and results per slice. The test is whether someone else could repeat the run next quarter and explain a difference. Beyond the basics I record sampling settings such as temperature and seed where supported, the number of repeats, the judge model and rubric, and any cases skipped or errored. Skipped cases matter, because dropping timeouts silently raises the pass rate. Raw outputs are stored with the scores, under the same privacy rules as the data, so a disputed grade can be checked without running the system again. The record is written automatically by the evaluation script, never typed by hand, and a run with missing fields is rejected. I keep records long enough to cover the audit period and make two runs easy to compare side by side. Most arguments about a changed score end quickly once the differences between the two records are on screen."
+  - level: architect
+    q: "Who should own a golden dataset?"
+    a: "A named product and risk owner approves changes, engineering runs it, domain experts label, privacy reviews, and changes are logged. Ownership stops quiet edits. Without it, a hard case that blocks a release is easily marked as wrong and deleted by the person under deadline. A change to expected answers or thresholds needs review by someone other than the author, with the reason recorded. The owner also decides when cases expire, accepts known gaps and is the person an auditor speaks to. Engineering keeps the pipeline healthy and experts keep the answers right. I set a review date so the set does not decay unnoticed. I write the responsibilities down, including a deputy, and keep them small enough that the work gets done. A short monthly meeting reviews proposed changes, disputed labels and stale cases. When the business wants a threshold lowered, the request goes to the named owner in writing with the evidence, and the answer is recorded either way."
+quiz:
+  - id: q1
+    prompt: "After a version is released you should"
+    options: ["fix labels silently", "overwrite it monthly", "delete its log", "never modify it"]
+    correctIndex: 3
+    explanation: "Changes make a new version."
+  - id: q2
+    prompt: "Held-out cases exist to"
+    options: ["speed up debugging", "train the judge", "give an honest estimate", "store secrets"]
+    correctIndex: 2
+    explanation: "They were not tuned against."
+  - id: q3
+    prompt: "DVC helps with"
+    options: ["labelling", "versioning large data with code", "serving models", "encrypting traffic"]
+    correctIndex: 1
+    explanation: "It tracks data by hash beside Git."
+  - id: q4
+    prompt: "A run record must include"
+    options: ["dataset and model versions", "the author's title only", "the office location", "nothing extra"]
+    correctIndex: 0
+    explanation: "Reproducibility needs versions."
+  - id: q5
+    prompt: "Contamination makes scores"
+    options: ["more conservative", "exact", "irrelevant to users only", "look better than real ability"]
+    correctIndex: 3
+    explanation: "The system has seen the answers."
+---
+
+<Problem brief="A score that cannot be reproduced cannot settle an argument or satisfy an auditor.">
+
+Last quarter's report says 94 percent. The team cannot say which cases, which labels or which grader produced it, because the spreadsheet was edited in place.
+
+<UseCase title="Model risk review">
+
+A reviewer asks for the evidence behind a release. The <T t="run record">run record</T> names dataset 1.4, the model, prompt and grader versions, and the rerun matches.
+
+</UseCase>
+
+</Problem>
+
+<MentalModel brief="Editions of a textbook: you cite the edition, and nobody rewrites a printed one.">
+
+Tools such as Data Version Control (<T t="DVC">DVC</T>) help. Freeze versions, write down what changed, keep part of the set unseen, and give one person the job of admitting changes.
+
+</MentalModel>
+
+<DiagramBlock id="gd-versioning">
+
+Trace a version to its splits and a run record.
+
+```python
+$ dvc add data/golden/invoices
+$ git commit data/golden/invoices.dvc -m "golden 1.4: +32 scans, 5 labels fixed"
+```
+
+<Caption>Git tracks a small pointer; the data sits in access-controlled storage.</Caption>
+
+</DiagramBlock>
+
+<Formulae />
+
+<TradeOffs brief="Any scheme works if versions are immutable and recorded with every result.">
+
+| Option | Wins when | Loses when |
+|---|---|---|
+| Files in Git | Small, text data | Large or sensitive files |
+| DVC | Large files with code history | Fine row-level access |
+| Dataset registry in a platform | Access control and <T t="lineage">lineage</T> | Vendor dependence |
+
+<Revisit>
+
+Revisit splits when the held-out part has influenced decisions many times: it is becoming a development set.
+
+</Revisit>
+
+</TradeOffs>
+
+<FailureModes>
+
+<Failure name="Edited in place" detect="Hash each version and verify before runs." mitigate="Immutable versions with change logs.">
+
+Labels are fixed quietly and old scores no longer mean what they did.
+
+</Failure>
+
+<Failure name="Held-out erosion" detect="Count how often held-out results guided changes." mitigate="Refresh cases and limit who sees failures in detail.">
+
+Developers tune until the unseen cases pass.
+
+</Failure>
+
+<Failure attack name="Unauthorised change" detect="Review and sign dataset changes." mitigate="Two-person approval, access logs.">
+
+A failing case is removed just before a release.
+
+</Failure>
+
+</FailureModes>
+
+<InterviewQA />
+
+<Checkpoint />
